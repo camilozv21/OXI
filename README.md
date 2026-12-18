@@ -2,85 +2,85 @@
 
 <h1 align="center">Oxi</h1>
 
-<p align="center"><b>Graba, transcribe y resume tus reuniones de Zoom, Teams, Meet o cualquier app.</b><br>
-Gratis, de código abierto, hecho en Rust. Sin bots dentro de la llamada y con tus archivos en tu PC.</p>
+<p align="center"><b>Record, transcribe and summarize your Zoom, Teams, Meet or any other meetings.</b><br>
+Free, open source, built in Rust. No bots in the call, and your files stay on your PC.</p>
 
 <p align="center">
-  <a href="https://github.com/camilozv21/OXI/releases/latest/download/Oxi.exe"><b>Descargar para Windows</b></a> ·
-  <a href="https://camilozv21.github.io/OXI/">Página web</a> ·
-  <a href="https://ko-fi.com/camilozv21">Apoyar en Ko-fi</a> ·
-  <a href="README.en.md">English</a>
+  <a href="https://github.com/camilozv21/OXI/releases/latest/download/Oxi.exe"><b>Download for Windows</b></a> ·
+  <a href="https://camilozv21.github.io/OXI/?lang=en">Website</a> ·
+  <a href="https://ko-fi.com/camilozv21">Support on Ko-fi</a> ·
+  <a href="README.es.md">Español</a>
 </p>
 
 ---
 
-## Empezar
+## Getting started
 
-1. Descarga **[Oxi.exe](https://github.com/camilozv21/OXI/releases/latest/download/Oxi.exe)** y ábrelo. No necesita instalador.
-   Si Windows SmartScreen muestra un aviso, elige “Más información” y “Ejecutar de todas formas” (el programa aún no está firmado).
-2. La primera vez se abre en **Ajustes**: pega una clave de transcripción (ElevenLabs recomendado) y una de Claude, y guarda.
-3. Listo. Oxi queda junto al reloj y **graba sola** cuando Zoom o Teams usan el micrófono. También puedes grabar con un clic.
+1. Download **[Oxi.exe](https://github.com/camilozv21/OXI/releases/latest/download/Oxi.exe)** and open it. No installer needed.
+   If Windows SmartScreen shows a warning, choose “More info” and “Run anyway” (the program isn't signed yet).
+2. The first time it opens in **Settings**: paste a transcription key (ElevenLabs recommended) and a Claude key, then save.
+3. Done. Oxi sits next to the clock and **records automatically** when Zoom or Teams use the microphone. You can also record with one click.
 
-La app está en **español e inglés**: cámbialo con el selector ES / EN del menú lateral o en Ajustes. Las notas se escriben en el idioma que elijas.
+The app works in **English and Spanish**: switch with the ES / EN toggle in the sidebar or in Settings. The notes are written in the language you pick.
 
-Cerrar la ventana no cierra la app. Para salir, clic derecho en el ícono junto al reloj y **Salir**.
+Closing the window doesn't quit the app. To quit, right-click the icon next to the clock and choose **Quit**.
 
-> Avisa siempre a los participantes antes de grabar y cumple las leyes de tu país sobre grabación de conversaciones.
+> Always tell participants before recording and follow your country's laws on recording conversations.
 
-## Pantallas
+## Screens
 
-- **Grabar**: botón para empezar/parar, título y contexto opcional, medidores de tu voz y de la llamada, y la actividad reciente.
-- **Reuniones**: todas tus reuniones con buscador de texto completo. Cada una tiene pestañas de Notas, Transcripción (con colores por persona y marcas de tiempo) y Archivos. Puedes copiar, escuchar, regenerar notas, volver a transcribir o importar un audio/video que ya tengas.
-- **Ajustes**: idioma, claves de API, proveedor de transcripción, modelo de Claude, micrófono y salida de audio, carpeta, grabación automática e inicio con Windows.
+- **Record**: start/stop button, optional title and context, live levels for your voice and the call, recent activity.
+- **Meetings**: all your meetings with full-text search. Each one has Notes, Transcript (colored by speaker, with timestamps) and Files tabs. Copy, listen, regenerate notes, re-transcribe or import audio/video you already have.
+- **Settings**: language, API keys, transcription provider, Claude model, microphone and output, folder, automatic recording and start with Windows.
 
-## Qué guarda cada reunión
+## What each meeting saves
 
-En `reuniones\<fecha> <título>\`:
+In `reuniones\<date> <title>\`:
 
-| Archivo | Contenido |
+| File | Contents |
 |---|---|
-| `notas.md` | Resumen, temas, decisiones, tareas, preguntas abiertas |
-| `transcripcion.md` / `.txt` / `.json` | Transcripción completa con quién habló y cuándo |
-| `mic.wav`, `sistema.wav`, `mezcla.wav` | Tu voz, la de los demás y ambas |
-| `reunion.json` | Título, fecha, duración, proveedor |
+| `notas.md` | Summary, topics, decisions, tasks, open questions |
+| `transcripcion.md` / `.txt` / `.json` | Full transcript with who spoke and when |
+| `mic.wav`, `sistema.wav`, `mezcla.wav` | Your voice, everyone else, and both |
+| `reunion.json` | Title, date, duration, provider |
 
-## Proveedores de transcripción
+## Transcription providers
 
-| Proveedor | Precio aprox. | Notas |
+| Provider | Approx. price | Notes |
 |---|---|---|
-| ElevenLabs Scribe v3 | US$0,20/h | Recomendado: muy preciso, deduce nombres |
-| Soniox v6 | US$0,10/h | El más barato |
-| AssemblyAI 3.7 | US$0,23/h | |
-| Whisper local | Gratis | Sin internet; necesita whisper.cpp y un modelo |
+| ElevenLabs Scribe v3 | US$0.20/h | Recommended: very accurate, infers names |
+| Soniox v6 | US$0.10/h | The cheapest |
+| AssemblyAI 3.7 | US$0.23/h | |
+| Local Whisper | Free | Offline; needs whisper.cpp and a model |
 
-## Usar tus reuniones en otros lugares (MCP)
+## Use your meetings anywhere (MCP)
 
-`reuniones.exe mcp` es un servidor MCP para que Claude Desktop, Claude Code u otra app consulte tus reuniones (listar, buscar, leer). En Claude Desktop, agrega en la configuración de MCP:
+`reuniones.exe mcp` is an MCP server so Claude Desktop, Claude Code or other apps can list, search and read your meetings. In Claude Desktop, add to the MCP config:
 
 ```json
 {
   "mcpServers": {
-    "reuniones": { "command": "C:\\ruta\\a\\reuniones.exe", "args": ["mcp"] }
+    "reuniones": { "command": "C:\\path\\to\\reuniones.exe", "args": ["mcp"] }
   }
 }
 ```
 
-## Línea de comandos (opcional)
+## Command line (optional)
 
-`reuniones.exe` hace lo mismo desde PowerShell:
+`reuniones.exe` does the same from PowerShell:
 
 ```
-.\reuniones.exe grabar --titulo "Cliente X"
-.\reuniones.exe procesar C:\videos\reunion.mp4
-.\reuniones.exe buscar "presupuesto"
+.\reuniones.exe grabar --titulo "Client X"
+.\reuniones.exe procesar C:\videos\meeting.mp4
+.\reuniones.exe buscar "budget"
 .\reuniones.exe lista
 .\reuniones.exe dispositivos
 .\reuniones.exe detectar
 ```
 
-## Compilar desde el código
+## Build from source
 
-Necesitas [Rust](https://rustup.rs) 1.85 o superior.
+You need [Rust](https://rustup.rs) 1.85 or newer.
 
 ```
 git clone https://github.com/camilozv21/OXI
@@ -88,27 +88,27 @@ cd OXI
 cargo build --release
 ```
 
-Quedan `target\release\Oxi.exe` (la app) y `target\release\reuniones.exe` (línea de comandos y servidor MCP).
+You get `target\release\Oxi.exe` (the app) and `target\release\reuniones.exe` (command line and MCP server).
 
-### Estructura
+### Project layout
 
-| Carpeta | Qué hay |
+| Folder | What's inside |
 |---|---|
-| `src/app/` | Interfaz (egui): grabar, reuniones, ajustes, bandeja |
-| `src/stt/` | Proveedores de transcripción |
-| `src/grabar.rs`, `src/audio.rs` | Captura WASAPI del micrófono y del audio del sistema |
-| `src/notas.rs` | Notas con Claude |
-| `src/indice.rs`, `src/mcp.rs` | Buscador (SQLite FTS5) y servidor MCP |
-| `docs/` | Página web (GitHub Pages) |
+| `src/app/` | Interface (egui): record, meetings, settings, tray |
+| `src/stt/` | Transcription providers |
+| `src/grabar.rs`, `src/audio.rs` | WASAPI capture of the microphone and system audio |
+| `src/notas.rs` | Notes with Claude |
+| `src/indice.rs`, `src/mcp.rs` | Search (SQLite FTS5) and MCP server |
+| `docs/` | Website (GitHub Pages) |
 
-## Contribuir
+## Contributing
 
-Los issues y pull requests son bienvenidos.
+Issues and pull requests are welcome.
 
-## Apoyar el proyecto
+## Support the project
 
-Oxi es gratis. Si te ahorra tiempo, puedes invitarme un café en [Ko-fi](https://ko-fi.com/camilozv21) o dejar una estrella al repositorio.
+Oxi is free. If it saves you time, you can buy me a coffee on [Ko-fi](https://ko-fi.com/camilozv21) or star the repository.
 
-## Licencia
+## License
 
 [MIT](LICENSE)

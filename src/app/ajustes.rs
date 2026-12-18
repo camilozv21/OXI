@@ -6,7 +6,7 @@ use asistente_reuniones::tf;
 use std::collections::HashMap;
 
 use asistente_reuniones::controlador::{Controlador, Orden};
-use asistente_reuniones::{config, grabar, sistema};
+use asistente_reuniones::{config, deteccion, grabar, sistema};
 use eframe::egui::{self, RichText};
 
 use crate::tema::{self, ic};
@@ -17,6 +17,25 @@ pub struct Vista {
     dispositivos: Option<(Vec<String>, Vec<String>)>,
     inicio_windows: bool,
     original: HashMap<String, String>,
+    apps_pc: Option<Vec<String>>,
+}
+
+/// Apps de reuniones conocidas: (nombre, patrones, descripción).
+fn catalogo() -> Vec<(&'static str, &'static [&'static str], &'static str)> {
+    vec![
+        ("Zoom", &["zoom"], tx("Reuniones y llamadas", "Meetings and calls")),
+        ("Microsoft Teams", &["teams"], tx("Reuniones y llamadas", "Meetings and calls")),
+        ("Webex", &["webex", "ciscocollabhost", "atmgr"], tx("Reuniones y llamadas", "Meetings and calls")),
+        ("Slack", &["slack"], tx("Huddles y llamadas", "Huddles and calls")),
+        ("Discord", &["discord"], tx("Reuniones y llamadas", "Meetings and calls")),
+        ("WhatsApp", &["whatsapp"], tx("Llamadas desde la app de escritorio", "Calls from the desktop app")),
+        ("Skype", &["skype"], tx("Reuniones y llamadas", "Meetings and calls")),
+        ("Telegram", &["telegram"], tx("Reuniones y llamadas", "Meetings and calls")),
+        ("Google Chrome", &["chrome"], tx("Google Meet y otras reuniones en el navegador", "Google Meet and other browser meetings")),
+        ("Microsoft Edge", &["msedge"], tx("Google Meet y otras reuniones en el navegador", "Google Meet and other browser meetings")),
+        ("Firefox", &["firefox"], tx("Google Meet y otras reuniones en el navegador", "Google Meet and other browser meetings")),
+        ("Brave", &["brave"], tx("Google Meet y otras reuniones en el navegador", "Google Meet and other browser meetings")),
+    ]
 }
 
 fn proveedores() -> Vec<(&'static str, &'static str, &'static str)> {
@@ -62,7 +81,7 @@ impl Vista {
             valores.insert("GRABAR_AUTOMATICO".into(), if config::grabar_automatico() { "si" } else { "no" }.into());
         }
         let original = valores.clone();
-        Self { valores, original, mostrar: HashMap::new(), dispositivos: None, inicio_windows: sistema::inicio_windows() }
+        Self { valores, original, mostrar: HashMap::new(), dispositivos: None, inicio_windows: sistema::inicio_windows(), apps_pc: None }
     }
 
     fn v(&mut self, k: &str) -> &mut String {
@@ -286,9 +305,8 @@ impl Vista {
             ui.add_space(14.0);
             tema::separador(ui);
             ui.add_space(14.0);
-            tema::fila_form(ui, tx("Apps a vigilar", "Apps to watch"), tx("Separadas por coma. Para Google Meet agrega chrome o msedge.", "Comma separated. For Google Meet add chrome or msedge."), |ui| {
-                ui.add(egui::TextEdit::singleline(self.v("DETECTAR_APPS")).desired_width(ui.available_width()).margin(egui::vec2(10.0, 8.0)));
-            });
+            self.apps_a_vigilar(ui);
+            ui.add_space(14.0);
             tema::fila_form(ui, tx("Parar tras", "Stop after"), tx("Segundos sin llamada antes de detener", "Seconds without a call before stopping"), |ui| {
                 let mut seg: u32 = self.v("SEGUNDOS_FIN_LLAMADA").parse().unwrap_or(45);
                 if ui.add(egui::Slider::new(&mut seg, 10..=300).suffix(" s")).changed() {
@@ -297,6 +315,96 @@ impl Vista {
             });
         });
         ui.add_space(24.0);
+    }
+
+    fn apps_a_vigilar(&mut self, ui: &mut egui::Ui) {
+        let pc = self.apps_pc.get_or_insert_with(deteccion::apps_con_microfono).clone();
+        let mut patrones: Vec<String> = self.v("DETECTAR_APPS").split(',').map(|p| p.trim().to_lowercase()).filter(|p| !p.is_empty()).collect();
+        let mut cambio = false;
+
+        ui.horizontal(|ui| {
+            ui.vertical(|ui| {
+                ui.label(RichText::new(tx("Apps a vigilar", "Apps to watch")).color(tema::TEXTO).size(14.0));
+                ui.label(RichText::new(tx("Oxi empieza a grabar cuando una de las apps marcadas usa el micrófono.", "Oxi starts recording when one of the checked apps uses the microphone.")).color(tema::TEXTO_SUAVE).size(12.5));
+            });
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if tema::boton_icono(ui, ic::ACTUALIZAR, tx("Volver a buscar apps en este PC", "Scan this PC for apps again")).clicked() {
+                    self.apps_pc = Some(deteccion::apps_con_microfono());
+                }
+            });
+        });
+        ui.add_space(10.0);
+
+        // 1. Apps de reuniones conocidas.
+        let cat = catalogo();
+        let mut filas: Vec<(String, Vec<String>, String, bool)> = cat
+            .iter()
+            .map(|(n, ps, d)| {
+                let en_pc = pc.iter().any(|a| ps.iter().any(|p| a.contains(p)));
+                (n.to_string(), ps.iter().map(|p| p.to_string()).collect(), d.to_string(), en_pc)
+            })
+            .collect();
+        // Las que están en el PC primero.
+        filas.sort_by_key(|f| !f.3);
+
+        // 2. Otras apps de este PC que han usado el micrófono.
+        let otras: Vec<String> = pc
+            .iter()
+            .filter(|a| !cat.iter().any(|(_, ps, _)| ps.iter().any(|p| a.contains(p))))
+            .cloned()
+            .collect();
+        // 3. Patrones a mano que no están en ninguna lista.
+        let extra: Vec<String> = patrones
+            .iter()
+            .filter(|p| !cat.iter().any(|(_, ps, _)| ps.contains(&p.as_str())) && !otras.iter().any(|a| deteccion::patron_de(a) == **p))
+            .cloned()
+            .collect();
+
+        let columnas = if ui.available_width() > 620.0 { 2 } else { 1 };
+        let lista = |ui: &mut egui::Ui, filas: &[(String, Vec<String>, String, bool)], patrones: &mut Vec<String>, cambio: &mut bool| {
+            ui.columns(columnas, |cols| {
+                for (i, (nombre, ps, desc, en_pc)) in filas.iter().enumerate() {
+                    let ui = &mut cols[i % columnas];
+                    let mut on = ps.iter().any(|p| patrones.contains(p));
+                    if fila_app(ui, &mut on, nombre, desc, *en_pc) {
+                        patrones.retain(|p| !ps.contains(p));
+                        if on {
+                            patrones.extend(ps.iter().cloned());
+                        }
+                        *cambio = true;
+                    }
+                    ui.add_space(8.0);
+                }
+            });
+        };
+
+        lista(ui, &filas, &mut patrones, &mut cambio);
+
+        if !otras.is_empty() || !extra.is_empty() {
+            ui.add_space(14.0);
+            ui.label(RichText::new(tx("Otras apps de este PC que han usado el micrófono", "Other apps on this PC that have used the microphone")).color(tema::TEXTO_SUAVE).size(12.5));
+            ui.add_space(8.0);
+            let mut filas2: Vec<(String, Vec<String>, String, bool)> = otras.iter().map(|a| (deteccion::nombre_legible(a), vec![deteccion::patron_de(a)], a.clone(), true)).collect();
+            filas2.extend(extra.iter().map(|p| (deteccion::nombre_legible(p), vec![p.clone()], tx("Agregada a mano", "Added manually").to_string(), false)));
+            lista(ui, &filas2, &mut patrones, &mut cambio);
+        }
+
+        ui.add_space(10.0);
+        if tema::boton(ui, ic::MAS, tx("Agregar otra app (.exe)", "Add another app (.exe)")).on_hover_text(tx("Elige el programa en tu PC", "Pick the program on your PC")).clicked() {
+            if let Some(f) = rfd::FileDialog::new().add_filter("exe", &["exe"]).pick_file() {
+                if let Some(n) = f.file_name().and_then(|n| n.to_str()) {
+                    let p = deteccion::patron_de(&n.to_lowercase());
+                    if !patrones.contains(&p) {
+                        patrones.push(p);
+                        cambio = true;
+                    }
+                }
+            }
+        }
+
+        if cambio {
+            *self.v("DETECTAR_APPS") = patrones.join(",");
+        }
     }
 
     fn campo_clave(&mut self, ui: &mut egui::Ui, k: &str, etiqueta: &str, url: &str) {
@@ -403,4 +511,47 @@ fn tarjeta_opcion(ui: &mut egui::Ui, activa: bool, titulo: &str, desc: &str, rec
         ui.painter().rect_stroke(r.rect, 10.0, egui::Stroke::new(1.0, tema::TEXTO_SUAVE.gamma_multiply(0.6)), egui::StrokeKind::Inside);
     }
     r
+}
+
+/// Una fila con casilla, nombre, descripción y "En tu PC" si se detectó.
+fn fila_app(ui: &mut egui::Ui, on: &mut bool, nombre: &str, desc: &str, en_pc: bool) -> bool {
+    let mut cambio = false;
+    let ancho = ui.available_width();
+    let r = egui::Frame::new()
+        .fill(if *on { tema::ACENTO_SUAVE.gamma_multiply(0.55) } else { tema::TARJETA_ALTA })
+        .stroke(egui::Stroke::new(1.0, if *on { tema::ACENTO.gamma_multiply(0.6) } else { tema::BORDE }))
+        .corner_radius(egui::CornerRadius::same(10))
+        .inner_margin(egui::Margin::symmetric(12, 10))
+        .show(ui, |ui| {
+            ui.set_width((ancho - 26.0).max(60.0));
+            ui.horizontal(|ui| {
+                // Casilla
+                let (rect, _) = ui.allocate_exact_size(egui::vec2(18.0, 18.0), egui::Sense::hover());
+                let p = ui.painter();
+                if *on {
+                    p.rect_filled(rect, 5.0, tema::ACENTO);
+                    p.text(rect.center(), egui::Align2::CENTER_CENTER, ic::CHECK, egui::FontId::proportional(11.0), egui::Color32::WHITE);
+                } else {
+                    p.rect_stroke(rect, 5.0, egui::Stroke::new(1.5, tema::TEXTO_SUAVE), egui::StrokeKind::Inside);
+                }
+                ui.add_space(4.0);
+                ui.vertical(|ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new(nombre).color(tema::TEXTO).size(13.5));
+                        if en_pc {
+                            tema::chip(ui, tx("En tu PC", "On your PC"), tema::VERDE);
+                        }
+                    });
+                    if !desc.is_empty() {
+                        ui.label(RichText::new(desc).color(tema::TEXTO_SUAVE).size(11.5));
+                    }
+                });
+            });
+        });
+    let resp = ui.interact(r.response.rect, ui.next_auto_id(), egui::Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+    if resp.clicked() {
+        *on = !*on;
+        cambio = true;
+    }
+    cambio
 }
