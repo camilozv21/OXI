@@ -119,7 +119,7 @@ fn bucle(estado: Arc<Mutex<Estado>>, rx: Receiver<Orden>, _tx: Sender<Orden>, al
                         set(&|e| e.fase = Fase::Procesando { carpeta: carpeta.clone() });
                         procesar(carpeta, None, solo_notas, htx.clone());
                     } else {
-                        registro::linea("Espera a que termine la reunión actual para reprocesar.");
+                        registro::linea(crate::idioma::t("Espera a que termine la reunión actual para reprocesar.", "Wait for the current meeting to finish before reprocessing."));
                     }
                 }
                 Orden::ProcesarArchivo(archivo) => {
@@ -142,14 +142,14 @@ fn bucle(estado: Arc<Mutex<Estado>>, rx: Receiver<Orden>, _tx: Sender<Orden>, al
                     parar = None;
                     sin_llamada = None;
                     if duracion < Duration::from_secs(20) {
-                        registro::linea("Grabación de menos de 20 s: no se procesa.");
+                        registro::linea(crate::idioma::t("Grabación de menos de 20 s: no se procesa.", "Recording shorter than 20 s: not processed."));
                         set(&|e| e.fase = Fase::Esperando);
                     } else if !config::faltantes().is_empty() {
                         let f = config::faltantes().join(", ");
-                        registro::linea(format!("Grabación guardada. Para transcribirla falta configurar: {f}"));
+                        registro::linea(crate::tf!("Grabación guardada. Para transcribirla falta configurar: {f}", "Recording saved. To transcribe it, set up: {f}"));
                         set(&|e| {
                             e.fase = Fase::Esperando;
-                            e.ultimo_error = Some(format!("Falta configurar {f} en Ajustes. La grabación quedó guardada y puedes procesarla después."));
+                            e.ultimo_error = Some(crate::tf!("Falta configurar {f} en Ajustes. La grabación quedó guardada y puedes procesarla después.", "Set up {f} in Settings. The recording was saved and you can process it later."));
                             e.version += 1;
                         });
                     } else {
@@ -159,7 +159,7 @@ fn bucle(estado: Arc<Mutex<Estado>>, rx: Receiver<Orden>, _tx: Sender<Orden>, al
                 }
                 Hecho::ErrorGrabacion(err) => {
                     parar = None;
-                    registro::linea(format!("Error al grabar: {err}"));
+                    registro::linea(crate::tf!("Error al grabar: {err}", "Recording error: {err}"));
                     set(&|e| {
                         e.fase = Fase::Esperando;
                         e.ultimo_error = Some(err.clone());
@@ -168,7 +168,7 @@ fn bucle(estado: Arc<Mutex<Estado>>, rx: Receiver<Orden>, _tx: Sender<Orden>, al
                 Hecho::Procesado(r) => match r {
                     Ok(res) => {
                         registro::linea(format!("Listo: {}", res.titulo));
-                        notificar("Notas listas", &res.titulo);
+                        notificar(crate::idioma::t("Notas listas", "Notes ready"), &res.titulo);
                         set(&|e| {
                             e.fase = Fase::Esperando;
                             e.ultimo = Some((res.carpeta.clone(), res.titulo.clone()));
@@ -177,8 +177,8 @@ fn bucle(estado: Arc<Mutex<Estado>>, rx: Receiver<Orden>, _tx: Sender<Orden>, al
                         });
                     }
                     Err(err) => {
-                        registro::linea(format!("Error al procesar: {err:#}"));
-                        notificar("No pude procesar la reunión", &format!("{err:#}"));
+                        registro::linea(crate::tf!("Error al procesar: {err:#}", "Processing error: {err:#}"));
+                        notificar(crate::idioma::t("No pude procesar la reunión", "Couldn't process the meeting"), &format!("{err:#}"));
                         set(&|e| {
                             e.fase = Fase::Esperando;
                             e.ultimo_error = Some(format!("{err:#}"));
@@ -198,8 +198,8 @@ fn bucle(estado: Arc<Mutex<Estado>>, rx: Receiver<Orden>, _tx: Sender<Orden>, al
             match (&parar, llamada, &fase) {
                 (None, Some(app), Fase::Esperando) if auto => {
                     let titulo = app.trim_end_matches(".exe").split('_').next().unwrap_or(&app).to_string();
-                    registro::linea(format!("Llamada detectada en {app}. Grabando."));
-                    notificar("Grabando reunión", &format!("Llamada detectada en {titulo}"));
+                    registro::linea(crate::tf!("Llamada detectada en {app}. Grabando.", "Call detected in {app}. Recording."));
+                    notificar(crate::idioma::t("Grabando reunión", "Recording meeting"), &crate::tf!("Llamada detectada en {titulo}", "Call detected in {titulo}"));
                     contexto_actual = None;
                     match empezar(Some(titulo), None, Some(app.clone()), htx.clone()) {
                         Ok((p, carpeta)) => {
@@ -212,7 +212,7 @@ fn bucle(estado: Arc<Mutex<Estado>>, rx: Receiver<Orden>, _tx: Sender<Orden>, al
                 (Some((p, true)), None, _) => {
                     let desde = *sin_llamada.get_or_insert_with(Instant::now);
                     if desde.elapsed() >= Duration::from_secs(config::segundos_fin_llamada()) {
-                        registro::linea("La llamada terminó.");
+                        registro::linea(crate::idioma::t("La llamada terminó.", "The call ended."));
                         p.store(true, Ordering::SeqCst);
                     }
                 }

@@ -25,7 +25,7 @@ pub fn carpeta_nueva(titulo: Option<&str>) -> Result<PathBuf> {
         _ => fecha,
     };
     let carpeta = config::dir_reuniones().join(nombre);
-    std::fs::create_dir_all(&carpeta).with_context(|| format!("no pude crear {}", carpeta.display()))?;
+    std::fs::create_dir_all(&carpeta).with_context(|| crate::tf!("no pude crear {}", "couldn't create {}", carpeta.display()))?;
     Ok(carpeta)
 }
 
@@ -65,11 +65,11 @@ pub async fn procesar_carpeta(carpeta: &Path, contexto: Option<&str>, hablantes:
     let ruta_mic = carpeta.join("mic.wav");
     let ruta_sis = carpeta.join("sistema.wav");
     if !ruta_mic.exists() || !ruta_sis.exists() {
-        bail!("La carpeta {} no tiene mic.wav y sistema.wav", carpeta.display());
+        bail!("{}", crate::tf!("La carpeta {} no tiene mic.wav y sistema.wav", "The folder {} doesn't have mic.wav and sistema.wav", carpeta.display()));
     }
     let contexto = contexto.map(String::from).or_else(|| contexto_guardado(carpeta));
 
-    registro::linea("Preparando audio...");
+    registro::linea(crate::idioma::t("Preparando audio...", "Preparing audio..."));
     let (mic, sis) = {
         let (a, b) = (ruta_mic.clone(), ruta_sis.clone());
         tokio::task::spawn_blocking(move || -> Result<_> { Ok((audio::cargar_mono_16k(&a)?, audio::cargar_mono_16k(&b)?)) }).await??
@@ -116,7 +116,7 @@ async fn terminar(carpeta: &Path, t: Transcripcion, contexto: Option<&str>) -> R
     let notas = escribir_notas(carpeta, &md, contexto).await?;
     let titulo = titulo_de(&notas).unwrap_or_else(|| carpeta.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default());
     if let Err(e) = indice::Indice::abrir().and_then(|i| i.indexar_carpeta(carpeta)) {
-        registro::linea(format!("Aviso: no pude actualizar el índice de búsqueda: {e:#}"));
+        registro::linea(crate::tf!("Aviso: no pude actualizar el índice de búsqueda: {e:#}", "Warning: couldn't update the search index: {e:#}"));
     }
     Ok(Resultado { carpeta: carpeta.to_path_buf(), titulo, notas })
 }
@@ -127,7 +127,7 @@ pub fn titulo_de(notas: &str) -> Option<String> {
 
 /// Vuelve a generar notas.md a partir de transcripcion.md.
 pub async fn rehacer_notas(carpeta: &Path, contexto: Option<&str>) -> Result<Resultado> {
-    let md = std::fs::read_to_string(carpeta.join("transcripcion.md")).context("no encontré transcripcion.md en esa carpeta")?;
+    let md = std::fs::read_to_string(carpeta.join("transcripcion.md")).context(crate::idioma::t("no encontré transcripcion.md en esa carpeta", "transcripcion.md not found in that folder"))?;
     let contexto = contexto.map(String::from).or_else(|| contexto_guardado(carpeta));
     let notas = escribir_notas(carpeta, &md, contexto.as_deref()).await?;
     let _ = indice::Indice::abrir().and_then(|i| i.indexar_carpeta(carpeta));
@@ -163,15 +163,15 @@ fn guardar_transcripcion(carpeta: &Path, t: &Transcripcion) -> Result<()> {
     let md = t.a_markdown();
     std::fs::write(carpeta.join("transcripcion.md"), format!("# Transcripción\n\n{md}"))?;
     std::fs::write(carpeta.join("transcripcion.txt"), t.texto_plano())?;
-    registro::linea(format!("Transcripción guardada en {}", carpeta.join("transcripcion.md").display()));
+    registro::linea(crate::tf!("Transcripción guardada en {}", "Transcript saved to {}", carpeta.join("transcripcion.md").display()));
     Ok(())
 }
 
 async fn escribir_notas(carpeta: &Path, transcripcion_md: &str, contexto: Option<&str>) -> Result<String> {
-    registro::linea("Generando notas con Claude...");
+    registro::linea(crate::idioma::t("Generando notas con Claude...", "Generating notes with Claude..."));
     let notas = notas::generar(transcripcion_md, contexto, &config::modelo_claude()).await?;
     std::fs::write(carpeta.join("notas.md"), &notas)?;
-    registro::linea(format!("Notas guardadas en {}", carpeta.join("notas.md").display()));
+    registro::linea(crate::tf!("Notas guardadas en {}", "Notes saved to {}", carpeta.join("notas.md").display()));
     Ok(notas)
 }
 

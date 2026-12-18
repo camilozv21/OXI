@@ -1,5 +1,7 @@
 //! Ícono en la bandeja del sistema (junto al reloj) con menú rápido.
 
+use asistente_reuniones::idioma::t as tx;
+use asistente_reuniones::tf;
 use asistente_reuniones::controlador::{Controlador, Fase, Orden};
 use eframe::egui;
 use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem};
@@ -34,13 +36,13 @@ fn icono(color: [u8; 3]) -> Icon {
 
 impl Bandeja {
     pub fn crear(ctx: &egui::Context) -> anyhow::Result<Self> {
-        let estado = MenuItem::new("Vigilando llamadas", false, None);
-        let abrir = MenuItem::new("Abrir Oxi", true, None);
-        let grabar = MenuItem::new("Grabar ahora", true, None);
-        let detener = MenuItem::new("Detener y procesar", false, None);
-        let auto = CheckMenuItem::new("Grabar llamadas automáticamente", true, asistente_reuniones::config::grabar_automatico(), None);
-        let ultima = MenuItem::new("Ver la última reunión", false, None);
-        let salir = MenuItem::new("Salir", true, None);
+        let estado = MenuItem::new(tx("Vigilando llamadas", "Watching for calls"), false, None);
+        let abrir = MenuItem::new(tx("Abrir Oxi", "Open Oxi"), true, None);
+        let grabar = MenuItem::new(tx("Grabar ahora", "Record now"), true, None);
+        let detener = MenuItem::new(tx("Detener y procesar", "Stop and process"), false, None);
+        let auto = CheckMenuItem::new(tx("Grabar llamadas automáticamente", "Record calls automatically"), true, asistente_reuniones::config::grabar_automatico(), None);
+        let ultima = MenuItem::new(tx("Ver la última reunión", "View last meeting"), false, None);
+        let salir = MenuItem::new(tx("Salir", "Quit"), true, None);
         let menu = Menu::new();
         menu.append_items(&[
             &estado,
@@ -114,14 +116,14 @@ impl Bandeja {
 
         let est = ctl.estado();
         let (texto, ic) = match &est.fase {
-            Fase::Esperando if est.automatico => ("Vigilando llamadas".to_string(), &self.gris),
-            Fase::Esperando => ("En pausa (no graba solo)".to_string(), &self.gris),
+            Fase::Esperando if est.automatico => (tx("Vigilando llamadas", "Watching for calls").to_string(), &self.gris),
+            Fase::Esperando => (tx("En pausa (no graba solo)", "Paused (won't record automatically)").to_string(), &self.gris),
             Fase::Grabando { desde, app, .. } => {
                 let s = desde.elapsed().as_secs();
                 let d = app.as_deref().map(|a| format!(" · {a}")).unwrap_or_default();
-                (format!("Grabando {:02}:{:02}{d}", s / 60, s % 60), &self.rojo)
+                (tf!("Grabando {:02}:{:02}{d}", "Recording {:02}:{:02}{d}", s / 60, s % 60), &self.rojo)
             }
-            Fase::Procesando { .. } => ("Transcribiendo y generando notas…".to_string(), &self.ambar),
+            Fase::Procesando { .. } => (tx("Transcribiendo y generando notas…", "Transcribing and generating notes…").to_string(), &self.ambar),
         };
         let disc = std::mem::discriminant(&est.fase);
         if *FASE_PREVIA.lock().unwrap() != Some(disc) {
@@ -129,6 +131,13 @@ impl Bandeja {
         }
         let _ = self.icono.set_tooltip(Some(format!("Oxi · {texto}")));
         self.estado.set_text(&texto);
+        // Textos del menú en el idioma actual (por si se cambió en Ajustes).
+        self.abrir.set_text(tx("Abrir Oxi", "Open Oxi"));
+        self.grabar.set_text(tx("Grabar ahora", "Record now"));
+        self.detener.set_text(tx("Detener y procesar", "Stop and process"));
+        self.auto.set_text(tx("Grabar llamadas automáticamente", "Record calls automatically"));
+        self.ultima.set_text(tx("Ver la última reunión", "View last meeting"));
+        self.salir.set_text(tx("Salir", "Quit"));
         self.grabar.set_enabled(matches!(est.fase, Fase::Esperando));
         self.detener.set_enabled(matches!(est.fase, Fase::Grabando { .. }));
         self.ultima.set_enabled(est.ultimo.is_some());

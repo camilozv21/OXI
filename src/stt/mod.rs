@@ -104,7 +104,7 @@ pub async fn transcribir(
         "soniox" => soniox::transcribir(audio, op).await,
         "assemblyai" => assemblyai::transcribir(audio, op).await,
         "whisper" => whisper::transcribir(audio, pistas, op).await,
-        otro => bail!("Proveedor de transcripción desconocido: \"{otro}\". Usa elevenlabs, soniox, assemblyai o whisper."),
+        otro => bail!("{}", crate::tf!("Proveedor de transcripción desconocido: \"{otro}\". Usa elevenlabs, soniox, assemblyai o whisper.", "Unknown transcription provider: \"{otro}\". Use elevenlabs, soniox, assemblyai or whisper.")),
     }
 }
 
@@ -113,7 +113,7 @@ pub(crate) fn cliente_http() -> Result<reqwest::Client> {
 }
 
 pub(crate) fn requiere(nombre: &str) -> Result<String> {
-    crate::config::clave(nombre).ok_or_else(|| anyhow::anyhow!("Falta {nombre} en el archivo .env (ver README)"))
+    crate::config::clave(nombre).ok_or_else(|| anyhow::anyhow!("{}", crate::tf!("Falta {nombre} en el archivo .env (ver README)", "{nombre} is missing (set it in Settings)")))
 }
 
 #[cfg(test)]

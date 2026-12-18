@@ -44,16 +44,16 @@ pub struct Grabacion {
 
 pub fn listar_dispositivos() -> Result<()> {
     let host = cpal::default_host();
-    println!("Sistema de audio: {}", host.id().name());
+    println!("{}", crate::tf!("Sistema de audio: {}", "Audio host: {}", host.id().name()));
     let def_in = host.default_input_device().and_then(|d| nombre(&d).ok());
     let def_out = host.default_output_device().and_then(|d| nombre(&d).ok());
-    println!("\nMicrófonos (entrada):");
+    println!("{}", crate::idioma::t("\nMicrófonos (entrada):", "\nMicrophones (input):"));
     for d in host.input_devices()? {
         let n = nombre(&d).unwrap_or_default();
         let marca = if Some(&n) == def_in.as_ref() { "  <- predeterminado" } else { "" };
         println!("  - {n}{marca}");
     }
-    println!("\nSalidas (se graban en modo loopback):");
+    println!("{}", crate::idioma::t("\nSalidas (se graban en modo loopback):", "\nOutputs (recorded in loopback mode):"));
     for d in host.output_devices()? {
         let n = nombre(&d).unwrap_or_default();
         let marca = if Some(&n) == def_out.as_ref() { "  <- predeterminado" } else { "" };
@@ -90,25 +90,25 @@ pub fn grabar(
 
     let mic = match mic_filtro {
         Some(f) => buscar(host.input_devices()?, f)
-            .ok_or_else(|| anyhow!("No encontré un micrófono que contenga \"{f}\""))?,
+            .ok_or_else(|| anyhow!("{}", crate::tf!("No encontré un micrófono que contenga \"{f}\"", "No microphone matching \"{f}\" was found")))?,
         None => host
             .default_input_device()
-            .ok_or_else(|| anyhow!("No hay micrófono predeterminado"))?,
+            .ok_or_else(|| anyhow!("{}", crate::tf!("No hay micrófono predeterminado", "No default microphone")))?,
     };
     let salida = match salida_filtro {
         Some(f) => buscar(host.output_devices()?, f)
-            .ok_or_else(|| anyhow!("No encontré una salida que contenga \"{f}\""))?,
+            .ok_or_else(|| anyhow!("{}", crate::tf!("No encontré una salida que contenga \"{f}\"", "No output matching \"{f}\" was found")))?,
         None => host
             .default_output_device()
-            .ok_or_else(|| anyhow!("No hay salida de audio predeterminada"))?,
+            .ok_or_else(|| anyhow!("{}", crate::tf!("No hay salida de audio predeterminada", "No default audio output")))?,
     };
 
     let ruta_mic = carpeta.join("mic.wav");
     let ruta_sis = carpeta.join("sistema.wav");
 
-    let mic_cfg = mic.default_input_config().context("config del micrófono")?;
+    let mic_cfg = mic.default_input_config().context(crate::idioma::t("config del micrófono", "microphone config"))?;
     // Loopback: se abre un stream de ENTRADA sobre el dispositivo de SALIDA.
-    let sis_cfg = salida.default_output_config().context("config de la salida")?;
+    let sis_cfg = salida.default_output_config().context(crate::idioma::t("config de la salida", "output config"))?;
 
     let inicio = Instant::now();
     let (s_mic, h_mic) = abrir(&mic, mic_cfg, &ruta_mic, inicio, &NIVEL_MIC)?;
@@ -118,8 +118,8 @@ pub fn grabar(
 
     let n_mic = nombre(&mic).unwrap_or_default();
     let n_sis = nombre(&salida).unwrap_or_default();
-    crate::registro::linea(format!("Grabando micrófono: {n_mic}"));
-    crate::registro::linea(format!("Grabando sistema:   {n_sis}"));
+    crate::registro::linea(crate::tf!("Grabando micrófono: {n_mic}", "Recording microphone: {n_mic}"));
+    crate::registro::linea(crate::tf!("Grabando sistema:   {n_sis}", "Recording system:     {n_sis}"));
 
     let mut ultimo = 0u64;
     while !parar.load(Ordering::SeqCst) {
@@ -135,8 +135,8 @@ pub fn grabar(
     NIVEL_SIS.store(0, Ordering::Relaxed);
     drop(s_mic);
     drop(s_sis);
-    h_mic.join().map_err(|_| anyhow!("falló el hilo del micrófono"))??;
-    h_sis.join().map_err(|_| anyhow!("falló el hilo del sistema"))??;
+    h_mic.join().map_err(|_| anyhow!("{}", crate::tf!("falló el hilo del micrófono", "microphone thread failed")))??;
+    h_sis.join().map_err(|_| anyhow!("{}", crate::tf!("falló el hilo del sistema", "system audio thread failed")))??;
 
     Ok(Grabacion {
         mic: Pista { ruta: ruta_mic, nombre_dispositivo: n_mic },
@@ -170,17 +170,17 @@ fn abrir(
         sample_format: hound::SampleFormat::Int,
     };
     let escritor = hound::WavWriter::create(ruta, spec)
-        .with_context(|| format!("no pude crear {}", ruta.display()))?;
+        .with_context(|| crate::tf!("no pude crear {}", "couldn't create {}", ruta.display()))?;
     let hilo = std::thread::spawn(move || escribir(rx, escritor, canales, tasa, inicio));
 
-    let err_fn = |e: cpal::Error| eprintln!("Error de audio: {e}");
+    let err_fn = |e: cpal::Error| eprintln!("{}", crate::tf!("Error de audio: {e}", "Audio error: {e}"));
     let config: cpal::StreamConfig = cfg.into();
     let stream = match formato {
         SampleFormat::F32 => construir::<f32>(dispositivo, &config, tx, err_fn, nivel)?,
         SampleFormat::I16 => construir::<i16>(dispositivo, &config, tx, err_fn, nivel)?,
         SampleFormat::I32 => construir::<i32>(dispositivo, &config, tx, err_fn, nivel)?,
         SampleFormat::U16 => construir::<u16>(dispositivo, &config, tx, err_fn, nivel)?,
-        otro => return Err(anyhow!("Formato de audio no soportado: {otro}")),
+        otro => return Err(anyhow!("{}", crate::tf!("Formato de audio no soportado: {otro}", "Unsupported audio format: {otro}"))),
     };
     Ok((stream, hilo))
 }

@@ -7,6 +7,7 @@ pub mod config;
 pub mod controlador;
 pub mod deteccion;
 pub mod grabar;
+pub mod idioma;
 pub mod indice;
 pub mod mcp;
 pub mod notas;

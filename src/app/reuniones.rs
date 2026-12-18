@@ -1,5 +1,7 @@
 //! Biblioteca de reuniones: lista, buscador, notas, transcripción y archivos.
 
+use asistente_reuniones::idioma::t as tx;
+use asistente_reuniones::tf;
 use std::path::{Path, PathBuf};
 
 use asistente_reuniones::controlador::{Controlador, Estado, Fase, Orden};
@@ -115,27 +117,27 @@ impl Vista {
         // Encabezado: título, buscador y acciones.
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
-                ui.label(RichText::new("Reuniones").font(tema::f_semi(26.0)));
+                ui.label(RichText::new(tx("Reuniones", "Meetings")).font(tema::f_semi(26.0)));
                 ui.add_space(-2.0);
                 let n = self.lista.len();
-                ui.label(RichText::new(format!("{n} {}", if n == 1 { "reunión guardada" } else { "reuniones guardadas" })).color(tema::TEXTO_SUAVE).size(14.0));
+                ui.label(RichText::new(format!("{n} {}", if n == 1 { tx("reunión guardada", "saved meeting") } else { tx("reuniones guardadas", "saved meetings") })).color(tema::TEXTO_SUAVE).size(14.0));
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if tema::boton_primario_habil(ui, !ocupado, ic::SUBIR, if amplio { "Importar audio o video" } else { "Importar" })
-                    .on_hover_text("Transcribe una grabación que ya tengas (mp3, mp4, m4a, wav…)")
+                if tema::boton_primario_habil(ui, !ocupado, ic::SUBIR, if amplio { tx("Importar audio o video", "Import audio or video") } else { tx("Importar", "Import") })
+                    .on_hover_text(tx("Transcribe una grabación que ya tengas (mp3, mp4, m4a, wav…)", "Transcribe a recording you already have (mp3, mp4, m4a, wav…)"))
                     .clicked()
                 {
                     if let Some(f) = rfd::FileDialog::new()
-                        .add_filter("Audio o video", &["mp3", "mp4", "m4a", "wav", "webm", "ogg", "mov", "mkv", "flac", "aac"])
+                        .add_filter(tx("Audio o video", "Audio or video"), &["mp3", "mp4", "m4a", "wav", "webm", "ogg", "mov", "mkv", "flac", "aac"])
                         .pick_file()
                     {
                         ctl.ordenar(Orden::ProcesarArchivo(f));
-                        tema::toast("Procesando el archivo; aparecerá en la lista al terminar");
+                        tema::toast(tx("Procesando el archivo; aparecerá en la lista al terminar", "Processing the file; it will appear in the list when done"));
                     }
                 }
-                if tema::boton_icono(ui, ic::ACTUALIZAR, "Actualizar lista").clicked() {
+                if tema::boton_icono(ui, ic::ACTUALIZAR, tx("Actualizar lista", "Refresh list")).clicked() {
                     self.recargar();
-                    tema::toast("Lista actualizada");
+                    tema::toast(tx("Lista actualizada", "List refreshed"));
                 }
             });
         });
@@ -165,8 +167,8 @@ impl Vista {
                         tema::vacio(
                             ui,
                             ic::DOCUMENTO,
-                            "Elige una reunión",
-                            "Aquí verás sus notas, la transcripción completa y los archivos.",
+                            tx("Elige una reunión", "Pick a meeting"),
+                            tx("Aquí verás sus notas, la transcripción completa y los archivos.", "Its notes, full transcript and files will show up here."),
                         );
                     }
                     Some(d) => {
@@ -207,19 +209,19 @@ impl Vista {
             tema::vacio(
                 ui,
                 ic::MICROFONO,
-                "Aún no hay reuniones",
-                &format!("Graba tu primera reunión o importa un audio. Se guardan en {}", config::dir_reuniones().display()),
+                tx("Aún no hay reuniones", "No meetings yet"),
+                &tf!("Graba tu primera reunión o importa un audio. Se guardan en {}", "Record your first meeting or import an audio file. They're saved in {}", config::dir_reuniones().display()),
             );
             return;
         }
         let seleccion = self.detalle.as_ref().map(|d| d.carpeta.clone());
         let mut abrir: Option<PathBuf> = None;
         if !self.pendientes.is_empty() {
-            grupo(ui, "SIN PROCESAR");
+            grupo(ui, tx("SIN PROCESAR", "UNPROCESSED"));
             for p in &self.pendientes {
                 let id = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
                 let titulo = id.splitn(3, '_').nth(2).unwrap_or(&id).replace('-', " ");
-                if fila(ui, seleccion.as_deref() == Some(p.as_path()), &id, &titulo, &fecha_de(&id), Some(("Pendiente", tema::AMBAR))).clicked() {
+                if fila(ui, seleccion.as_deref() == Some(p.as_path()), &id, &titulo, &fecha_de(&id), Some((tx("Pendiente", "Pending"), tema::AMBAR))).clicked() {
                     abrir = Some(p.clone());
                 }
             }
@@ -251,10 +253,10 @@ impl Vista {
 
     fn lista_resultados(&mut self, ui: &mut egui::Ui) {
         if self.resultados.is_empty() {
-            tema::vacio(ui, ic::BUSCAR, "Sin resultados", "Prueba con otras palabras. Se busca en las transcripciones y en las notas.");
+            tema::vacio(ui, ic::BUSCAR, tx("Sin resultados", "No results"), tx("Prueba con otras palabras. Se busca en las transcripciones y en las notas.", "Try other words. Transcripts and notes are searched."));
             return;
         }
-        grupo(ui, &format!("{} RESULTADOS", self.resultados.len()));
+        grupo(ui, &tf!("{} RESULTADOS", "{} RESULTS", self.resultados.len()));
         let mut abrir: Option<(PathBuf, bool)> = None;
         for r in &self.resultados {
             let marco = egui::Frame::new()
@@ -269,12 +271,12 @@ impl Vista {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(&r.fecha).color(tema::TEXTO_SUAVE).size(12.0));
                         if r.momento == "notas" {
-                            tema::chip(ui, "Notas", tema::ACENTO_CLARO);
+                            tema::chip(ui, tx("Notas", "Notes"), tema::ACENTO_CLARO);
                         } else {
                             tema::chip(ui, &r.momento, tema::TEXTO_MEDIO);
                         }
                         if !r.hablante.is_empty() {
-                            ui.label(RichText::new(&r.hablante).color(tema::color_hablante(&r.hablante)).size(12.0));
+                            ui.label(RichText::new(asistente_reuniones::idioma::hablante(&r.hablante)).color(tema::color_hablante(&r.hablante)).size(12.0));
                         }
                     });
                     ui.add_space(2.0);
@@ -301,7 +303,7 @@ impl Vista {
 
     fn ver_detalle(&mut self, ui: &mut egui::Ui, d: &Detalle, ctl: &Controlador, ocupado: bool, con_volver: bool) {
         if con_volver {
-            if tema::boton(ui, ic::ATRAS, "Reuniones").clicked() {
+            if tema::boton(ui, ic::ATRAS, tx("Reuniones", "Meetings")).clicked() {
                 self.cerrar = true;
                 return;
             }
@@ -319,11 +321,11 @@ impl Vista {
                     meta(ui, ic::RELOJ, &format!("{} min", (s / 60.0).round()));
                 }
                 let hablantes: std::collections::BTreeSet<String> = t.intervenciones.iter().map(|i| t.nombre(&i.hablante)).collect();
-                meta(ui, ic::PERSONAS, &format!("{} {}", hablantes.len(), if hablantes.len() == 1 { "persona" } else { "personas" }));
+                meta(ui, ic::PERSONAS, &format!("{} {}", hablantes.len(), if hablantes.len() == 1 { tx("persona", "person") } else { tx("personas", "people") }));
                 meta(ui, ic::AUDIO, crate::grabar::nombre_proveedor(&t.proveedor));
             }
             if d.meta["origen"].as_str() == Some("automatica") {
-                tema::chip(ui, "Automática", tema::VERDE);
+                tema::chip(ui, tx("Automática", "Automatic"), tema::VERDE);
             }
         });
         ui.add_space(12.0);
@@ -331,19 +333,19 @@ impl Vista {
         // Acciones
         ui.horizontal_wrapped(|ui| {
             if let Some(n) = &d.notas {
-                if tema::boton_primario(ui, ic::COPIAR, "Copiar notas").clicked() {
+                if tema::boton_primario(ui, ic::COPIAR, tx("Copiar notas", "Copy notes")).clicked() {
                     ui.ctx().copy_text(n.clone());
-                    tema::toast("Notas copiadas al portapapeles");
+                    tema::toast(tx("Notas copiadas al portapapeles", "Notes copied to clipboard"));
                 }
             }
             if let Some(t) = &d.transcripcion {
-                if tema::boton(ui, ic::COPIAR, "Copiar transcripción").clicked() {
+                if tema::boton(ui, ic::COPIAR, tx("Copiar transcripción", "Copy transcript")).clicked() {
                     ui.ctx().copy_text(t.a_markdown());
-                    tema::toast("Transcripción copiada al portapapeles");
+                    tema::toast(tx("Transcripción copiada al portapapeles", "Transcript copied to clipboard"));
                 }
             }
             let audio = ["mezcla.wav", "mic.wav"].iter().map(|f| d.carpeta.join(f)).find(|p| p.exists());
-            if tema::boton_habil(ui, audio.is_some(), ic::REPRODUCIR, "Escuchar").clicked() {
+            if tema::boton_habil(ui, audio.is_some(), ic::REPRODUCIR, tx("Escuchar", "Listen")).clicked() {
                 if let Some(a) = &audio {
                     sistema::abrir(a);
                 }
@@ -351,41 +353,41 @@ impl Vista {
             let tiene_pistas = d.carpeta.join("mic.wav").exists() && d.carpeta.join("sistema.wav").exists();
             ui.menu_button(RichText::new(ic::MAS).size(15.0), |ui| {
                 ui.set_min_width(220.0);
-                if ui.button(format!("{}   Abrir carpeta", ic::CARPETA)).clicked() {
+                if ui.button(tf!("{}   Abrir carpeta", "{}   Open folder", ic::CARPETA)).clicked() {
                     sistema::abrir(&d.carpeta);
                     ui.close();
                 }
                 if d.transcripcion.is_some() {
-                    if ui.add_enabled(!ocupado, egui::Button::new(format!("{}   Regenerar notas", ic::RAYO))).clicked() {
+                    if ui.add_enabled(!ocupado, egui::Button::new(tf!("{}   Regenerar notas", "{}   Regenerate notes", ic::RAYO))).clicked() {
                         ctl.ordenar(Orden::Procesar { carpeta: d.carpeta.clone(), solo_notas: true });
-                        tema::toast("Regenerando notas con Claude…");
+                        tema::toast(tx("Regenerando notas con Claude…", "Regenerating notes with Claude…"));
                         ui.close();
                     }
                 }
                 if tiene_pistas && !d.pendiente {
-                    if ui.add_enabled(!ocupado, egui::Button::new(format!("{}   Volver a transcribir", ic::ACTUALIZAR))).clicked() {
+                    if ui.add_enabled(!ocupado, egui::Button::new(tf!("{}   Volver a transcribir", "{}   Transcribe again", ic::ACTUALIZAR))).clicked() {
                         ctl.ordenar(Orden::Procesar { carpeta: d.carpeta.clone(), solo_notas: false });
-                        tema::toast("Transcribiendo de nuevo…");
+                        tema::toast(tx("Transcribiendo de nuevo…", "Transcribing again…"));
                         ui.close();
                     }
                 }
             })
             .response
-            .on_hover_text("Más acciones");
+            .on_hover_text(tx("Más acciones", "More actions"));
         });
         ui.add_space(14.0);
 
         if d.pendiente {
             tema::tarjeta(ui, |ui| {
-                tema::titulo_seccion(ui, ic::AVISO, "Esta grabación aún no se ha transcrito", "Puede pasar si faltaba una clave en Ajustes o hubo un error de conexión.");
+                tema::titulo_seccion(ui, ic::AVISO, tx("Esta grabación aún no se ha transcrito", "This recording hasn't been transcribed yet"), tx("Puede pasar si faltaba una clave en Ajustes o hubo un error de conexión.", "This can happen if a key was missing in Settings or there was a connection error."));
                 let falta = config::faltantes();
                 if !falta.is_empty() {
-                    ui.label(RichText::new(format!("Falta configurar: {}", falta.join(", "))).color(tema::AMBAR).size(13.0));
+                    ui.label(RichText::new(tf!("Falta configurar: {}", "Still to set up: {}", falta.join(", "))).color(tema::AMBAR).size(13.0));
                     ui.add_space(6.0);
                 }
-                if tema::boton_primario_habil(ui, !ocupado && falta.is_empty(), ic::RAYO, "Procesar ahora").clicked() {
+                if tema::boton_primario_habil(ui, !ocupado && falta.is_empty(), ic::RAYO, tx("Procesar ahora", "Process now")).clicked() {
                     ctl.ordenar(Orden::Procesar { carpeta: d.carpeta.clone(), solo_notas: false });
-                    tema::toast("Procesando la grabación…");
+                    tema::toast(tx("Procesando la grabación…", "Processing the recording…"));
                 }
             });
             return;
@@ -396,7 +398,7 @@ impl Vista {
             Pestana::Transcripcion => 1,
             Pestana::Archivos => 2,
         };
-        if let Some(n) = tema::pestanas(ui, idx, &[(ic::DOCUMENTO, "Notas"), (ic::CHAT, "Transcripción"), (ic::CARPETA, "Archivos")]) {
+        if let Some(n) = tema::pestanas(ui, idx, &[(ic::DOCUMENTO, tx("Notas", "Notes")), (ic::CHAT, tx("Transcripción", "Transcript")), (ic::CARPETA, tx("Archivos", "Files"))]) {
             self.pestana = [Pestana::Notas, Pestana::Transcripcion, Pestana::Archivos][n];
         }
         ui.add_space(6.0);
@@ -417,7 +419,7 @@ impl Vista {
                             CommonMarkViewer::new().show(ui, &mut self.cache, cuerpo);
                         });
                     }
-                    None => tema::vacio(ui, ic::DOCUMENTO, "Sin notas todavía", "Usa “Regenerar notas” en el menú de más acciones."),
+                    None => tema::vacio(ui, ic::DOCUMENTO, tx("Sin notas todavía", "No notes yet"), tx("Usa “Regenerar notas” en el menú de más acciones.", "Use “Regenerate notes” in the more-actions menu.")),
                 },
                 Pestana::Transcripcion => {
                     if let Some(t) = &d.transcripcion {
@@ -434,7 +436,7 @@ impl Vista {
                                         ui.add_space(4.0);
                                         ui.vertical(|ui| {
                                             ui.horizontal(|ui| {
-                                                ui.label(RichText::new(&nombre).font(tema::f_semi(13.5)).color(tema::color_hablante(&nombre)));
+                                                ui.label(RichText::new(asistente_reuniones::idioma::hablante(&nombre)).font(tema::f_semi(13.5)).color(tema::color_hablante(&nombre)));
                                                 ui.label(RichText::new(reloj(i.inicio_ms)).monospace().size(11.5).color(tema::TEXTO_SUAVE));
                                             });
                                             ui.add_space(-4.0);
@@ -471,7 +473,7 @@ impl Vista {
                                     ui.label(RichText::new(format!("{}  ·  {}", descripcion(nombre), tamano(*bytes))).color(tema::TEXTO_SUAVE).size(11.5));
                                 });
                                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                    if tema::boton_icono(ui, ic::ABRIR, "Abrir").clicked() {
+                                    if tema::boton_icono(ui, ic::ABRIR, tx("Abrir", "Open")).clicked() {
                                         sistema::abrir(&d.carpeta.join(nombre));
                                     }
                                 });
@@ -481,7 +483,7 @@ impl Vista {
                     ui.add_space(10.0);
                     ui.add(
                         egui::Label::new(
-                            RichText::new("transcripcion.json tiene cada intervención con hablante y tiempos: úsalo para llevar la reunión a otras herramientas.")
+                            RichText::new(tx("transcripcion.json tiene cada intervención con hablante y tiempos: úsalo para llevar la reunión a otras herramientas.", "transcripcion.json has every turn with speaker and timestamps: use it to bring the meeting into other tools."))
                                 .color(tema::TEXTO_SUAVE)
                                 .size(12.0),
                         )
@@ -506,12 +508,12 @@ fn buscador(ui: &mut egui::Ui, texto: &mut String) {
                 let ancho = ui.available_width() - if texto.is_empty() { 0.0 } else { 36.0 };
                 ui.add(
                     egui::TextEdit::singleline(texto)
-                        .hint_text("Buscar en todo lo que se dijo y en las notas…")
+                        .hint_text(tx("Buscar en todo lo que se dijo y en las notas…", "Search everything that was said and your notes…"))
                         .frame(egui::Frame::NONE)
                         .desired_width(ancho)
                         .margin(egui::vec2(4.0, 8.0)),
                 );
-                if !texto.is_empty() && tema::boton_icono(ui, "\u{E711}", "Limpiar").clicked() {
+                if !texto.is_empty() && tema::boton_icono(ui, "\u{E711}", tx("Limpiar", "Clear")).clicked() {
                     texto.clear();
                 }
             });
@@ -575,6 +577,11 @@ fn fila(ui: &mut egui::Ui, activa: bool, id: &str, titulo: &str, sub: &str, chip
 }
 
 const MESES: [&str; 12] = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+fn mes(m: usize) -> &'static str {
+    if asistente_reuniones::idioma::ingles() { MONTHS[m - 1] } else { MESES[m - 1] }
+}
 
 fn partes_fecha(id: &str) -> Option<(u32, usize, u32)> {
     let f = id.split('_').next()?;
@@ -590,29 +597,29 @@ fn partes_fecha(id: &str) -> Option<(u32, usize, u32)> {
 
 fn dia_mes(id: &str) -> (String, String) {
     match partes_fecha(id) {
-        Some((_, m, d)) => (d.to_string(), MESES[m - 1][..3].to_uppercase()),
+        Some((_, m, d)) => (d.to_string(), mes(m)[..3].to_uppercase()),
         None => ("–".into(), String::new()),
     }
 }
 
 fn mes_de(id: &str) -> String {
     match partes_fecha(id) {
-        Some((a, m, _)) => format!("{} {a}", MESES[m - 1]),
-        None => "otras".into(),
+        Some((a, m, _)) => format!("{} {a}", mes(m)),
+        None => tx("otras", "other").into(),
     }
 }
 
 fn descripcion(nombre: &str) -> &'static str {
     match nombre {
-        "notas.md" => "Notas de la reunión",
-        "transcripcion.md" => "Transcripción legible",
-        "transcripcion.txt" => "Transcripción en texto plano",
-        "transcripcion.json" => "Transcripción con tiempos y hablantes",
-        "mezcla.wav" => "Audio completo",
-        "mic.wav" => "Tu micrófono",
-        "sistema.wav" => "Audio de la llamada",
-        "reunion.json" => "Datos de la reunión",
-        _ => "Archivo",
+        "notas.md" => tx("Notas de la reunión", "Meeting notes"),
+        "transcripcion.md" => tx("Transcripción legible", "Readable transcript"),
+        "transcripcion.txt" => tx("Transcripción en texto plano", "Plain-text transcript"),
+        "transcripcion.json" => tx("Transcripción con tiempos y hablantes", "Transcript with timestamps and speakers"),
+        "mezcla.wav" => tx("Audio completo", "Full audio"),
+        "mic.wav" => tx("Tu micrófono", "Your microphone"),
+        "sistema.wav" => tx("Audio de la llamada", "Call audio"),
+        "reunion.json" => tx("Datos de la reunión", "Meeting data"),
+        _ => tx("Archivo", "File"),
     }
 }
 
@@ -644,7 +651,13 @@ fn fecha_de(id: &str) -> String {
     match (p.first(), p.get(1)) {
         (Some(f), Some(h)) if f.len() == 10 && h.len() == 5 => {
             let fp: Vec<&str> = f.split('-').collect();
-            format!("{}/{}/{} {}", fp[2], fp[1], fp[0], h.replace('-', ":"))
+            let hora = h.replace('-', ":");
+            match fp[1].parse::<usize>() {
+                Ok(m) if (1..=12).contains(&m) && asistente_reuniones::idioma::ingles() => {
+                    format!("{} {}, {} {hora}", &MONTHS[m - 1][..3], fp[2].trim_start_matches('0'), fp[0])
+                }
+                _ => format!("{}/{}/{} {hora}", fp[2], fp[1], fp[0]),
+            }
         }
         _ => id.to_string(),
     }

@@ -76,6 +76,7 @@ enum Comando {
 #[tokio::main]
 async fn main() -> Result<()> {
     config::cargar_env();
+    asistente_reuniones::idioma::iniciar();
     if std::env::args().len() == 1 {
         // Abierto con doble clic: mostrar la ayuda y esperar en vez de cerrarse.
         use clap::CommandFactory;

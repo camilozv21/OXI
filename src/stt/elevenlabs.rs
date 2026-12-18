@@ -38,8 +38,8 @@ struct Palabra {
 
 pub async fn transcribir(audio: &Path, op: &Opciones) -> Result<Transcripcion> {
     let clave = requiere("ELEVENLABS_API_KEY")?;
-    crate::registro::linea("Transcribiendo con ElevenLabs Scribe v3...");
-    let bytes = tokio::fs::read(audio).await.with_context(|| format!("no pude leer {}", audio.display()))?;
+    crate::registro::linea(crate::idioma::t("Transcribiendo con ElevenLabs Scribe v3...", "Transcribing with ElevenLabs Scribe v3..."));
+    let bytes = tokio::fs::read(audio).await.with_context(|| crate::tf!("no pude leer {}", "couldn't read {}", audio.display()))?;
     let nombre = audio.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or("audio.wav".into());
 
     let mut form = Form::new()
@@ -60,9 +60,9 @@ pub async fn transcribir(audio: &Path, op: &Opciones) -> Result<Transcripcion> {
     let estado = r.status();
     let cuerpo = r.text().await?;
     if !estado.is_success() {
-        anyhow::bail!("ElevenLabs respondió {estado}: {cuerpo}");
+        anyhow::bail!("{}", crate::tf!("ElevenLabs respondió {estado}: {cuerpo}", "ElevenLabs replied {estado}: {cuerpo}"));
     }
-    let resp: Respuesta = serde_json::from_str(&cuerpo).context("respuesta de ElevenLabs inesperada")?;
+    let resp: Respuesta = serde_json::from_str(&cuerpo).context(crate::idioma::t("respuesta de ElevenLabs inesperada", "unexpected ElevenLabs response"))?;
     Ok(convertir(resp))
 }
 

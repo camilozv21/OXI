@@ -8,7 +8,8 @@ Gratis, de código abierto, hecho en Rust. Sin bots dentro de la llamada y con t
 <p align="center">
   <a href="https://github.com/camilozv21/OXI/releases/latest/download/Oxi.exe"><b>Descargar para Windows</b></a> ·
   <a href="https://camilozv21.github.io/OXI/">Página web</a> ·
-  <a href="https://ko-fi.com/camilozv21">Apoyar en Ko-fi</a>
+  <a href="https://ko-fi.com/camilozv21">Apoyar en Ko-fi</a> ·
+  <a href="README.en.md">English</a>
 </p>
 
 ---
@@ -20,6 +21,8 @@ Gratis, de código abierto, hecho en Rust. Sin bots dentro de la llamada y con t
 2. La primera vez se abre en **Ajustes**: pega una clave de transcripción (ElevenLabs recomendado) y una de Claude, y guarda.
 3. Listo. Oxi queda junto al reloj y **graba sola** cuando Zoom o Teams usan el micrófono. También puedes grabar con un clic.
 
+La app está en **español e inglés**: cámbialo con el selector ES / EN del menú lateral o en Ajustes. Las notas se escriben en el idioma que elijas.
+
 Cerrar la ventana no cierra la app. Para salir, clic derecho en el ícono junto al reloj y **Salir**.
 
 > Avisa siempre a los participantes antes de grabar y cumple las leyes de tu país sobre grabación de conversaciones.
@@ -28,7 +31,7 @@ Cerrar la ventana no cierra la app. Para salir, clic derecho en el ícono junto 
 
 - **Grabar**: botón para empezar/parar, título y contexto opcional, medidores de tu voz y de la llamada, y la actividad reciente.
 - **Reuniones**: todas tus reuniones con buscador de texto completo. Cada una tiene pestañas de Notas, Transcripción (con colores por persona y marcas de tiempo) y Archivos. Puedes copiar, escuchar, regenerar notas, volver a transcribir o importar un audio/video que ya tengas.
-- **Ajustes**: claves de API, proveedor de transcripción, modelo de Claude, micrófono y salida de audio, carpeta, grabación automática e inicio con Windows.
+- **Ajustes**: idioma, claves de API, proveedor de transcripción, modelo de Claude, micrófono y salida de audio, carpeta, grabación automática e inicio con Windows.
 
 ## Qué guarda cada reunión
 

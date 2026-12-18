@@ -37,8 +37,8 @@ struct Utterance {
 pub async fn transcribir(audio: &Path, op: &Opciones) -> Result<Transcripcion> {
     let clave = requiere("ASSEMBLYAI_API_KEY")?;
     let http = cliente_http()?;
-    crate::registro::linea("Subiendo audio a AssemblyAI...");
-    let bytes = tokio::fs::read(audio).await.with_context(|| format!("no pude leer {}", audio.display()))?;
+    crate::registro::linea(crate::idioma::t("Subiendo audio a AssemblyAI...", "Uploading audio to AssemblyAI..."));
+    let bytes = tokio::fs::read(audio).await.with_context(|| crate::tf!("no pude leer {}", "couldn't read {}", audio.display()))?;
     let subida: serde_json::Value = http
         .post(format!("{BASE}/upload"))
         .header("authorization", &clave)
@@ -47,10 +47,10 @@ pub async fn transcribir(audio: &Path, op: &Opciones) -> Result<Transcripcion> {
         .send()
         .await?
         .error_for_status()
-        .context("falló la subida del audio")?
+        .context(crate::idioma::t("falló la subida del audio", "audio upload failed"))?
         .json()
         .await?;
-    let audio_url = subida["upload_url"].as_str().ok_or_else(|| anyhow!("AssemblyAI no devolvió upload_url"))?;
+    let audio_url = subida["upload_url"].as_str().ok_or_else(|| anyhow!("{}", crate::tf!("AssemblyAI no devolvió upload_url", "AssemblyAI returned no upload_url")))?;
 
     let mut cuerpo = json!({
         "audio_url": audio_url,
@@ -73,10 +73,10 @@ pub async fn transcribir(audio: &Path, op: &Opciones) -> Result<Transcripcion> {
         .send()
         .await?
         .error_for_status()
-        .context("no pude crear la transcripción")?
+        .context(crate::idioma::t("no pude crear la transcripción", "couldn't create the transcript"))?
         .json()
         .await?;
-    crate::registro::linea(format!("Transcribiendo con AssemblyAI (id {})...", creada.id));
+    crate::registro::linea(crate::tf!("Transcribiendo con AssemblyAI (id {})...", "Transcribing with AssemblyAI (id {})...", creada.id));
 
     loop {
         tokio::time::sleep(Duration::from_secs(5)).await;
@@ -90,7 +90,7 @@ pub async fn transcribir(audio: &Path, op: &Opciones) -> Result<Transcripcion> {
             .await?;
         match r.status.as_str() {
             "completed" => return Ok(convertir(r)),
-            "error" => bail!("AssemblyAI devolvió error: {}", r.error.unwrap_or_default()),
+            "error" => bail!("{}", crate::tf!("AssemblyAI devolvió error: {}", "AssemblyAI returned an error: {}", r.error.unwrap_or_default())),
             _ => {}
         }
     }

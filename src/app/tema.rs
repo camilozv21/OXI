@@ -1,6 +1,8 @@
 //! Sistema visual: tema oscuro neutro con acento naranja, tipografía Segoe UI
 //! e íconos Segoe Fluent / MDL2 (los nativos de Windows), y componentes reutilizables.
 
+use asistente_reuniones::idioma::t as tx;
+use asistente_reuniones::tf;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
@@ -55,6 +57,7 @@ pub mod ic {
     pub const AUDIO: &str = "\u{E8D6}";
     pub const ABRIR: &str = "\u{E8A7}";
     pub const CHAT: &str = "\u{E8F2}";
+    pub const IDIOMA: &str = "\u{E774}";
 }
 
 /// Familia semibold (títulos, botones).
@@ -329,6 +332,16 @@ pub fn boton_nav(ui: &mut egui::Ui, activo: bool, icono: &str, texto: &str, comp
     if compacto { resp.on_hover_text(texto) } else { resp }
 }
 
+/// Botón de opción segmentada (activo en naranja).
+pub fn segmento(ui: &mut egui::Ui, activo: bool, texto: &str) -> egui::Response {
+    let b = egui::Button::new(RichText::new(texto).font(if activo { f_semi(14.0) } else { f(14.0) }).color(if activo { Color32::WHITE } else { TEXTO_MEDIO }))
+        .fill(if activo { ACENTO } else { TARJETA_ALTA })
+        .stroke(Stroke::new(1.0, if activo { ACENTO } else { BORDE }))
+        .corner_radius(8)
+        .min_size(vec2(120.0, 36.0));
+    ui.add(b).on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
 /// Pestañas con subrayado naranja. Devuelve el índice elegido si cambió.
 pub fn pestanas(ui: &mut egui::Ui, actual: usize, opciones: &[(&str, &str)]) -> Option<usize> {
     let mut elegido = None;
@@ -371,13 +384,13 @@ pub fn chip(ui: &mut egui::Ui, texto: &str, color: Color32) {
 
 pub fn chip_estado(ui: &mut egui::Ui, e: &Estado, compacto: bool) {
     let (color, texto) = match &e.fase {
-        Fase::Esperando if e.automatico => (VERDE, "Vigilando llamadas".to_string()),
-        Fase::Esperando => (TEXTO_SUAVE, "Grabación automática en pausa".to_string()),
+        Fase::Esperando if e.automatico => (VERDE, tx("Vigilando llamadas", "Watching for calls").to_string()),
+        Fase::Esperando => (TEXTO_SUAVE, tx("Grabación automática en pausa", "Automatic recording paused").to_string()),
         Fase::Grabando { desde, .. } => {
             let s = desde.elapsed().as_secs();
-            (ROJO, format!("Grabando  {:02}:{:02}", s / 60, s % 60))
+            (ROJO, tf!("Grabando  {:02}:{:02}", "Recording  {:02}:{:02}", s / 60, s % 60))
         }
-        Fase::Procesando { .. } => (AMBAR, "Procesando reunión…".to_string()),
+        Fase::Procesando { .. } => (AMBAR, tx("Procesando reunión…", "Processing meeting…").to_string()),
     };
     let pulso = matches!(e.fase, Fase::Grabando { .. } | Fase::Procesando { .. });
     let t = ui.input(|i| i.time) as f32;
@@ -502,7 +515,7 @@ pub fn avatar(ui: &mut egui::Ui, nombre: &str, tam: f32) {
     let c = color_hablante(nombre);
     ui.painter().circle_filled(r.center(), tam / 2.0, c.gamma_multiply(0.22));
     let ini: String = if nombre == "Yo" {
-        "YO".into()
+        tx("YO", "ME").into()
     } else {
         nombre.split_whitespace().filter_map(|p| p.chars().next()).take(2).collect::<String>().to_uppercase()
     };

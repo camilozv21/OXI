@@ -43,8 +43,8 @@ struct Token {
 pub async fn transcribir(audio: &Path, op: &Opciones) -> Result<Transcripcion> {
     let clave = requiere("SONIOX_API_KEY")?;
     let http = cliente_http()?;
-    crate::registro::linea("Subiendo audio a Soniox...");
-    let bytes = tokio::fs::read(audio).await.with_context(|| format!("no pude leer {}", audio.display()))?;
+    crate::registro::linea(crate::idioma::t("Subiendo audio a Soniox...", "Uploading audio to Soniox..."));
+    let bytes = tokio::fs::read(audio).await.with_context(|| crate::tf!("no pude leer {}", "couldn't read {}", audio.display()))?;
     let nombre = audio.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or("audio.wav".into());
 
     let archivo: serde_json::Value = http
@@ -54,10 +54,10 @@ pub async fn transcribir(audio: &Path, op: &Opciones) -> Result<Transcripcion> {
         .send()
         .await?
         .error_for_status()
-        .context("falló la subida a Soniox")?
+        .context(crate::idioma::t("falló la subida a Soniox", "upload to Soniox failed"))?
         .json()
         .await?;
-    let file_id = archivo["id"].as_str().ok_or_else(|| anyhow!("Soniox no devolvió id: {archivo}"))?.to_string();
+    let file_id = archivo["id"].as_str().ok_or_else(|| anyhow!("{}", crate::tf!("Soniox no devolvió id: {archivo}", "Soniox returned no id: {archivo}")))?.to_string();
 
     let idiomas = match &op.idioma {
         Some(l) => json!([l]),
@@ -76,18 +76,18 @@ pub async fn transcribir(audio: &Path, op: &Opciones) -> Result<Transcripcion> {
         .send()
         .await?
         .error_for_status()
-        .context("no pude crear la transcripción en Soniox")?
+        .context(crate::idioma::t("no pude crear la transcripción en Soniox", "couldn't create the transcript in Soniox"))?
         .json()
         .await?;
-    let id = creada["id"].as_str().ok_or_else(|| anyhow!("Soniox no devolvió id"))?.to_string();
-    crate::registro::linea(format!("Transcribiendo con Soniox (id {id})..."));
+    let id = creada["id"].as_str().ok_or_else(|| anyhow!("{}", crate::tf!("Soniox no devolvió id", "Soniox returned no id")))?.to_string();
+    crate::registro::linea(crate::tf!("Transcribiendo con Soniox (id {id})...", "Transcribing with Soniox (id {id})..."));
 
     let estado = loop {
         tokio::time::sleep(Duration::from_secs(5)).await;
         let e: Estado = http.get(format!("{BASE}/transcriptions/{id}")).bearer_auth(&clave).send().await?.error_for_status()?.json().await?;
         match e.status.as_str() {
             "completed" => break e,
-            "error" => bail!("Soniox devolvió error: {}", e.error_message.unwrap_or_default()),
+            "error" => bail!("{}", crate::tf!("Soniox devolvió error: {}", "Soniox returned an error: {}", e.error_message.unwrap_or_default())),
             _ => {}
         }
     };

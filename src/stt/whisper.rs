@@ -27,24 +27,24 @@ struct Offsets {
 }
 
 pub async fn transcribir(audio: &Path, pistas: Option<(&Path, &Path)>, op: &Opciones) -> Result<Transcripcion> {
-    let cli = crate::config::whisper_cli().ok_or_else(|| anyhow!("Falta WHISPER_CLI en .env (ruta a whisper-cli.exe)"))?;
-    let modelo = crate::config::whisper_modelo().ok_or_else(|| anyhow!("Falta WHISPER_MODELO en .env (ruta al modelo .bin)"))?;
+    let cli = crate::config::whisper_cli().ok_or_else(|| anyhow!("{}", crate::tf!("Falta WHISPER_CLI en .env (ruta a whisper-cli.exe)", "WHISPER_CLI is missing (path to whisper-cli.exe)")))?;
+    let modelo = crate::config::whisper_modelo().ok_or_else(|| anyhow!("{}", crate::tf!("Falta WHISPER_MODELO en .env (ruta al modelo .bin)", "WHISPER_MODELO is missing (path to the .bin model)")))?;
     let idioma = op.idioma.clone().unwrap_or_else(|| "auto".into());
 
     let mut intervenciones = Vec::new();
     match pistas {
         Some((mic, sistema)) => {
-            crate::registro::linea("Transcribiendo localmente con Whisper (tu micrófono)...");
+            crate::registro::linea(crate::idioma::t("Transcribiendo localmente con Whisper (tu micrófono)...", "Transcribing locally with Whisper (your microphone)..."));
             intervenciones.extend(correr(&cli, &modelo, &idioma, mic, "yo").await?);
-            crate::registro::linea("Transcribiendo localmente con Whisper (audio del sistema)...");
+            crate::registro::linea(crate::idioma::t("Transcribiendo localmente con Whisper (audio del sistema)...", "Transcribing locally with Whisper (system audio)..."));
             intervenciones.extend(correr(&cli, &modelo, &idioma, sistema, "otros").await?);
             intervenciones.sort_by_key(|i: &Intervencion| i.inicio_ms);
         }
         None => {
             if audio.extension().map(|e| e.to_ascii_lowercase() != "wav").unwrap_or(true) {
-                bail!("Whisper local solo acepta .wav. Convierte el archivo o usa otro proveedor (STT_PROVEEDOR).");
+                bail!("{}", crate::tf!("Whisper local solo acepta .wav. Convierte el archivo o usa otro proveedor (STT_PROVEEDOR).", "Local Whisper only accepts .wav. Convert the file or use another provider."));
             }
-            crate::registro::linea("Transcribiendo localmente con Whisper...");
+            crate::registro::linea(crate::idioma::t("Transcribiendo localmente con Whisper...", "Transcribing locally with Whisper..."));
             intervenciones = correr(&cli, &modelo, &idioma, audio, "hablante").await?;
         }
     }
@@ -74,12 +74,12 @@ async fn correr(cli: &str, modelo: &str, idioma: &str, wav: &Path, hablante: &st
         .arg("-np")
         .output()
         .await
-        .with_context(|| format!("no pude ejecutar {cli}"))?;
+        .with_context(|| crate::tf!("no pude ejecutar {cli}", "couldn't run {cli}"))?;
     if !salida.status.success() {
-        bail!("whisper-cli falló: {}", String::from_utf8_lossy(&salida.stderr));
+        bail!("{}", crate::tf!("whisper-cli falló: {}", "whisper-cli failed: {}", String::from_utf8_lossy(&salida.stderr)));
     }
     let ruta_json = base.with_extension("json");
-    let texto = tokio::fs::read_to_string(&ruta_json).await.context("whisper-cli no generó el JSON")?;
+    let texto = tokio::fs::read_to_string(&ruta_json).await.context(crate::idioma::t("whisper-cli no generó el JSON", "whisper-cli produced no JSON"))?;
     let _ = tokio::fs::remove_file(&ruta_json).await;
     Ok(convertir(&texto, hablante)?)
 }

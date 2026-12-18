@@ -47,6 +47,7 @@ fn tam_inicial() -> [f32; 2] {
 #[cfg(any(windows, feature = "vista"))]
 fn main() -> eframe::Result {
     asistente_reuniones::config::cargar_env();
+    asistente_reuniones::idioma::iniciar();
     let minimizada = std::env::args().any(|a| a == "--minimizada");
     let opciones = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
@@ -136,7 +137,7 @@ mod app {
             if ocupado {
                 asistente_reuniones::controlador::notificar(
                     TITULO,
-                    "Estoy grabando o procesando una reunión. Detén la grabación y espera a que termine antes de salir.",
+                    asistente_reuniones::idioma::t("Estoy grabando o procesando una reunión. Detén la grabación y espera a que termine antes de salir.", "A meeting is being recorded or processed. Stop the recording and wait for it to finish before quitting."),
                 );
                 self.mostrar_ventana(ctx);
                 return;
@@ -204,19 +205,19 @@ mod app {
                                 ui.add_space(1.0);
                                 ui.label(egui::RichText::new("Oxi").font(tema::f_semi(19.0)));
                                 ui.add_space(-6.0);
-                                ui.label(egui::RichText::new("Notas de reuniones").color(tema::TEXTO_SUAVE).size(12.5));
+                                ui.label(egui::RichText::new(asistente_reuniones::idioma::t("Notas de reuniones", "Meeting notes")).color(tema::TEXTO_SUAVE).size(12.5));
                             });
                         });
                     }
                     ui.add_space(28.0);
                     if !compacto {
-                        ui.label(egui::RichText::new("MENÚ").size(11.0).color(tema::TEXTO_SUAVE).font(tema::f_semi(11.0)));
+                        ui.label(egui::RichText::new(asistente_reuniones::idioma::t("MENÚ", "MENU")).size(11.0).color(tema::TEXTO_SUAVE).font(tema::f_semi(11.0)));
                         ui.add_space(2.0);
                     }
                     for (p, icono, texto) in [
-                        (Pagina::Grabar, tema::ic::MICROFONO, "Grabar"),
-                        (Pagina::Reuniones, tema::ic::BIBLIOTECA, "Reuniones"),
-                        (Pagina::Ajustes, tema::ic::AJUSTES, "Ajustes"),
+                        (Pagina::Grabar, tema::ic::MICROFONO, asistente_reuniones::idioma::t("Grabar", "Record")),
+                        (Pagina::Reuniones, tema::ic::BIBLIOTECA, asistente_reuniones::idioma::t("Reuniones", "Meetings")),
+                        (Pagina::Ajustes, tema::ic::AJUSTES, asistente_reuniones::idioma::t("Ajustes", "Settings")),
                     ] {
                         if tema::boton_nav(ui, self.pagina == p, icono, texto, compacto).clicked() {
                             self.pagina = p;
@@ -226,11 +227,35 @@ mod app {
 
                     ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
                         if !compacto {
-                            ui.label(
-                                egui::RichText::new(format!("v{}", env!("CARGO_PKG_VERSION")))
-                                    .size(11.0)
-                                    .color(tema::TEXTO_SUAVE.gamma_multiply(0.7)),
-                            );
+                            let mut cambiar = None;
+                            ui.horizontal(|ui| {
+                                ui.label(
+                                    egui::RichText::new(format!("v{}", env!("CARGO_PKG_VERSION")))
+                                        .size(11.0)
+                                        .color(tema::TEXTO_SUAVE.gamma_multiply(0.7)),
+                                );
+                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                    let ingles = asistente_reuniones::idioma::ingles();
+                                    for (en, cod) in [(true, "EN"), (false, "ES")] {
+                                        let activo = ingles == en;
+                                        let r = ui.add(
+                                            egui::Label::new(
+                                                egui::RichText::new(cod)
+                                                    .size(11.5)
+                                                    .font(tema::f_semi(11.5))
+                                                    .color(if activo { tema::ACENTO_CLARO } else { tema::TEXTO_SUAVE }),
+                                            )
+                                            .sense(egui::Sense::click()),
+                                        );
+                                        if r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() && !activo {
+                                            cambiar = Some(en);
+                                        }
+                                    }
+                                });
+                            });
+                            if let Some(en) = cambiar {
+                                self.ajustes.fijar_idioma(en);
+                            }
                             ui.add_space(4.0);
                         }
                         tema::chip_estado(ui, &estado, compacto);

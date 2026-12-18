@@ -25,6 +25,7 @@ pub const CLAVES: &[&str] = &[
     "SEGUNDOS_FIN_LLAMADA",
     "WHISPER_CLI",
     "WHISPER_MODELO",
+    "IDIOMA_APP",
 ];
 
 fn valores() -> &'static RwLock<HashMap<String, String>> {

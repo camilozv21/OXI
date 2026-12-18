@@ -42,7 +42,7 @@ impl Indice {
     }
 
     pub fn abrir_en(ruta: &Path) -> Result<Self> {
-        let db = Connection::open(ruta).with_context(|| format!("no pude abrir {}", ruta.display()))?;
+        let db = Connection::open(ruta).with_context(|| crate::tf!("no pude abrir {}", "couldn't open {}", ruta.display()))?;
         db.execute_batch(
             "CREATE TABLE IF NOT EXISTS reuniones (
                 id TEXT PRIMARY KEY, titulo TEXT, fecha TEXT, duracion_s REAL, ruta TEXT, notas TEXT);
@@ -58,7 +58,7 @@ impl Indice {
     pub fn indexar_carpeta(&self, carpeta: &Path) -> Result<()> {
         let id = carpeta.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
         let t: Transcripcion = match std::fs::read_to_string(carpeta.join("transcripcion.json")) {
-            Ok(s) => serde_json::from_str(&s).with_context(|| format!("transcripcion.json inválido en {id}"))?,
+            Ok(s) => serde_json::from_str(&s).with_context(|| crate::tf!("transcripcion.json inválido en {id}", "invalid transcripcion.json in {id}"))?,
             Err(_) => return Ok(()), // aún no procesada
         };
         let notas = std::fs::read_to_string(carpeta.join("notas.md")).unwrap_or_default();
