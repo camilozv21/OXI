@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oxi · Notas de reuniones con IA, gratis y en tu PC</title>
+<meta name="description" content="Oxi graba tus reuniones de Zoom, Teams o Meet, las transcribe completas y genera notas con IA. Gratis, de código abierto y sin bots en la llamada.">
+<meta property="og:title" content="Oxi · Notas de reuniones con IA">
+<meta property="og:description" content="Graba, transcribe y resume tus reuniones de Zoom, Teams y Meet. Gratis y de código abierto.">
+<meta property="og:image" content="img/oxi-512.png">
+<link rel="icon" type="image/png" href="img/oxi.png">
+<style>
+  :root {
+    --fondo: #131315; --fondo2: #0d0d0f; --tarjeta: #1b1b1e; --borde: #2c2c31;
+    --texto: #ededf0; --medio: #bebec5; --suave: #8a8a94;
+    --naranja: #f07229; --naranja-claro: #ff9654; --naranja-oscuro: #c44a16;
+    --radio: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Inter", Roboto, sans-serif;
+    background: var(--fondo); color: var(--texto); line-height: 1.6; -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  .contenedor { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  /* Navegación */
+  nav { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(14px); background: rgba(19,19,21,.75); border-bottom: 1px solid rgba(44,44,49,.6); }
+  nav .contenedor { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .marca { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 19px; }
+  .marca img { width: 32px; height: 32px; }
+  .enlaces { display: flex; align-items: center; gap: 28px; font-size: 14.5px; color: var(--medio); }
+  .enlaces a:hover { color: var(--texto); }
+
+  /* Botones */
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 10px; font-weight: 600; font-size: 15px; transition: transform .15s, box-shadow .15s, background .15s; cursor: pointer; border: 1px solid transparent; }
+  .btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .btn-primario { background: linear-gradient(180deg, var(--naranja-claro), var(--naranja)); color: #fff; box-shadow: 0 8px 24px -8px rgba(240,114,41,.6); }
+  .btn-primario:hover { transform: translateY(-1px); box-shadow: 0 12px 28px -8px rgba(240,114,41,.75); }
+  .btn-secundario { background: var(--tarjeta); border-color: var(--borde); color: var(--texto); }
+  .btn-secundario:hover { border-color: #45454c; background: #222226; }
+  .btn-chico { padding: 8px 16px; font-size: 14px; }
+
+  /* Hero */
+  .hero { position: relative; padding: 96px 0 72px; overflow: hidden; }
+  .hero::before { content: ""; position: absolute; inset: -200px -200px auto auto; width: 700px; height: 700px; background: radial-gradient(circle, rgba(240,114,41,.20), transparent 60%); pointer-events: none; }
+  .hero .contenedor { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; position: relative; }
+  .etiqueta { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgba(240,114,41,.12); color: var(--naranja-claro); font-size: 13px; font-weight: 600; margin-bottom: 22px; }
+  .etiqueta .punto { width: 7px; height: 7px; border-radius: 50%; background: var(--naranja); }
+  h1 { font-size: clamp(38px, 5.4vw, 60px); line-height: 1.06; letter-spacing: -0.025em; font-weight: 700; }
+  h1 .resalte { background: linear-gradient(90deg, var(--naranja-claro), var(--naranja)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p.sub { font-size: 18.5px; color: var(--medio); margin: 22px 0 34px; max-width: 540px; }
+  .acciones { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .nota-descarga { margin-top: 14px; font-size: 13px; color: var(--suave); }
+
+  /* Maqueta de la app */
+  .maqueta { background: var(--fondo2); border: 1px solid var(--borde); border-radius: 18px; box-shadow: 0 40px 80px -30px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.02); overflow: hidden; display: grid; grid-template-columns: 64px 1fr; min-height: 380px; }
+  .maqueta .lateral { background: #0d0d0f; border-right: 1px solid var(--borde); padding: 16px 12px; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  .maqueta .lateral img { width: 34px; }
+  .maqueta .lateral .item { width: 40px; height: 40px; border-radius: 10px; background: transparent; display: grid; place-items: center; color: var(--suave); }
+  .maqueta .lateral .item.activo { background: #3e2416; color: var(--naranja-claro); }
+  .maqueta .lateral svg { width: 18px; height: 18px; }
+  .maqueta .cuerpo { background: var(--fondo); padding: 22px; }
+  .maqueta h4 { font-size: 18px; font-weight: 600; }
+  .maqueta .meta { font-size: 12px; color: var(--suave); margin: 4px 0 14px; display: flex; gap: 14px; }
+  .maqueta .tabs { display: flex; gap: 18px; font-size: 13px; color: var(--suave); border-bottom: 1px solid var(--borde); margin-bottom: 14px; }
+  .maqueta .tabs span { padding: 0 2px 8px; }
+  .maqueta .tabs .on { color: var(--texto); border-bottom: 2px solid var(--naranja); font-weight: 600; }
+  .linea { display: flex; gap: 10px; margin-bottom: 12px; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+  .linea .quien { font-size: 12.5px; font-weight: 600; }
+  .linea .quien small { color: var(--suave); font-weight: 400; font-family: Consolas, monospace; margin-left: 6px; }
+  .linea p { font-size: 13px; color: var(--medio); }
+  .grabando { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 10px 14px; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 10px; font-size: 12.5px; color: var(--medio); }
+  .grabando .p { width: 8px; height: 8px; border-radius: 50%; background: #e84848; animation: pulso 1.4s infinite; }
+  .barras { display: flex; gap: 3px; margin-left: auto; align-items: flex-end; height: 16px; }
+  .barras i { width: 4px; background: var(--naranja); border-radius: 2px; animation: onda 1s infinite ease-in-out; }
+  .barras i:nth-child(2){animation-delay:.1s}.barras i:nth-child(3){animation-delay:.2s}.barras i:nth-child(4){animation-delay:.3s}.barras i:nth-child(5){animation-delay:.4s}.barras i:nth-child(6){animation-delay:.5s}
+  @keyframes pulso { 50% { opacity: .35; } }
+  @keyframes onda { 0%,100% { height: 4px; } 50% { height: 16px; } }
+
+  /* Secciones */
+  section { padding: 88px 0; }
+  .titulo-seccion { text-align: center; max-width: 680px; margin: 0 auto 52px; }
+  .titulo-seccion .mini { color: var(--naranja-claro); font-weight: 600; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+  h2 { font-size: clamp(28px, 3.6vw, 40px); letter-spacing: -0.02em; line-height: 1.15; margin: 10px 0 14px; font-weight: 700; }
+  .titulo-seccion p { color: var(--medio); font-size: 17px; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 26px; transition: border-color .2s, transform .2s; }
+  .tarjeta:hover { border-color: #46464e; transform: translateY(-2px); }
+  .icono { width: 44px; height: 44px; border-radius: 12px; background: rgba(240,114,41,.13); color: var(--naranja-claro); display: grid; place-items: center; margin-bottom: 16px; }
+  .icono svg { width: 22px; height: 22px; }
+  .tarjeta h3 { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+  .tarjeta p { color: var(--suave); font-size: 14.5px; }
+
+  .pasos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: paso; }
+  .paso { position: relative; padding: 28px 26px; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); }
+  .paso::before { counter-increment: paso; content: counter(paso); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(180deg, var(--naranja-claro), var(--naranja-oscuro)); color: #fff; font-weight: 700; margin-bottom: 14px; }
+  .paso h3 { font-size: 17px; margin-bottom: 6px; }
+  .paso p { color: var(--suave); font-size: 14.5px; }
+
+  table { width: 100%; border-collapse: collapse; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; font-size: 15px; }
+  th, td { padding: 16px 20px; text-align: left; border-bottom: 1px solid var(--borde); }
+  th { color: var(--suave); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; background: #18181b; }
+  tr:last-child td { border-bottom: none; }
+  td .chip { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: rgba(240,114,41,.14); color: var(--naranja-claro); font-size: 12px; font-weight: 600; }
+  .tabla-nota { text-align: center; color: var(--suave); font-size: 13.5px; margin-top: 14px; }
+
+  .donar { background: linear-gradient(135deg, #2a170c, #1b1b1e 55%); border: 1px solid #4a2a18; border-radius: 22px; padding: 56px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 40px; align-items: center; }
+  .donar h2 { margin-top: 0; }
+  .donar p { color: var(--medio); font-size: 16.5px; }
+  .donar .acciones { justify-content: flex-end; }
+
+  details { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 18px 22px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 600; font-size: 15.5px; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  summary::after { content: "+"; color: var(--naranja-claro); font-size: 20px; line-height: 1; }
+  details[open] summary::after { content: "–"; }
+  details p { color: var(--suave); margin-top: 10px; font-size: 14.5px; }
+  .faq { max-width: 780px; margin: 0 auto; }
+
+  footer { border-top: 1px solid var(--borde); padding: 36px 0; color: var(--suave); font-size: 14px; }
+  footer .contenedor { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  footer a:hover { color: var(--texto); }
+
+  @media (max-width: 900px) {
+    .hero { padding: 64px 0 48px; }
+    .hero .contenedor { grid-template-columns: 1fr; }
+    .grid, .pasos { grid-template-columns: 1fr 1fr; }
+    .donar { grid-template-columns: 1fr; padding: 36px; }
+    .donar .acciones { justify-content: flex-start; }
+    .enlaces a:not(.btn) { display: none; }
+  }
+  @media (max-width: 600px) {
+    .grid, .pasos { grid-template-columns: 1fr; }
+    section { padding: 64px 0; }
+    th:nth-child(3), td:nth-child(3) { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="contenedor">
+    <a class="marca" href="#"><img src="img/oxi.png" alt="">Oxi</a>
+    <div class="enlaces">
+      <a href="#funciones">Funciones</a>
+      <a href="#como">Cómo funciona</a>
+      <a href="#preguntas">Preguntas</a>
+      <a href="https://github.com/camilozv21/OXI">GitHub</a>
+      <a class="btn btn-primario btn-chico" href="https://github.com/camilozv21/OXI/releases/latest/download/Oxi.exe">Descargar</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="contenedor">
+    <div>
+      <span class="etiqueta"><span class="punto"></span>Gratis y de código abierto</span>
+      <h1>Tus reuniones, <span class="resalte">transcritas y resumidas</span> solas.</h1>
+      <p class="sub">Oxi graba tus llamadas de Zoom, Teams, Meet o cualquier app, transcribe todo lo que se dijo y te entrega notas con decisiones y tareas. Sin bots dentro de la llamada y con tus archivos en tu PC.</p>
+      <div class="acciones">
+        <a class="btn btn-primario" href="https://github.com/camilozv21/OXI/releases/latest/download/Oxi.exe">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4.4v7.1H3V5.5Zm0 13 7.5 1.1v-7H3v5.9Zm8.5 1.2L21 21v-8.4h-9.5v7.1Zm0-15.4v7.2H21V3l-9.5 1.3Z"/></svg>
+          Descargar para Windows
+        </a>
+        <a class="btn btn-secundario" href="https://github.com/camilozv21/OXI">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.4c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.7 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+          Ver el código
+        </a>
+      </div>
+      <p class="nota-descarga">Windows 10 y 11 · Un solo archivo, sin instalador</p>
+    </div>
+
+    <div class="maqueta" aria-hidden="true">
+      <div class="lateral">
+        <img src="img/oxi.png" alt="">
+        <div class="item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+        <div class="item activo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16M4 12h16M4 19h10"/></svg></div>
+        <div class="item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></div>
+      </div>
+      <div class="cuerpo">
+        <h4>Seguimiento de campaña Q1</h4>
+        <div class="meta"><span>18/12 · 09:30</span><span>47 min</span><span>3 personas</span></div>
+        <div class="tabs"><span>Notas</span><span class="on">Transcripción</span><span>Archivos</span></div>
+        <div class="linea"><div class="avatar" style="background:rgba(255,150,84,.2);color:#ff9654">YO</div><div><div class="quien">Yo <small>00:00</small></div><p>Arrancamos. Revisemos cómo cerró diciembre y el plan de enero.</p></div></div>
+        <div class="linea"><div class="avatar" style="background:rgba(94,196,160,.2);color:#5ec4a0">LG</div><div><div class="quien" style="color:#5ec4a0">Laura Gómez <small>00:06</small></div><p>El volumen subió 40 % y el costo por pedido quedó un poco arriba de la meta.</p></div></div>
+        <div class="linea"><div class="avatar" style="background:rgba(110,168,254,.2);color:#6ea8fe">AR</div><div><div class="quien" style="color:#6ea8fe">Andrés Ruiz <small>00:16</small></div><p>Si bajamos de 18 mil, duplicamos la inversión.</p></div></div>
+        <div class="grabando"><span class="p"></span>Grabando llamada de Teams · 12:48<span class="barras"><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="funciones">
+  <div class="contenedor">
+    <div class="titulo-seccion">
+      <span class="mini">Funciones</span>
+      <h2>Todo lo que pasa en la reunión, a la mano</h2>
+      <p>Deja de tomar notas a mano. Oxi escucha, transcribe y resume para que te concentres en la conversación.</p>
+    </div>
+    <div class="grid">
+      <div class="tarjeta"><div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg></div><h3>Graba sola</h3><p>Detecta cuando Zoom, Teams u otra app usa el micrófono y empieza a grabar. Para cuando la llamada termina.</p></div>
+      <div class="tarjeta"><div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg></div><h3>Transcripción completa</h3><p>Cada palabra con quién la dijo y en qué minuto. Tu voz y la de los demás quedan separadas.</p></div>
+      <div class="tarjeta"><div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div><h3>Notas con IA</h3><p>Resumen, temas, decisiones, tareas con responsable y preguntas abiertas, escritas por Claude.</p></div>
+      <div class="tarjeta"><div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div><h3>Buscador</h3><p>Encuentra en segundos qué se dijo de un tema, en todas tus reuniones, y salta al momento exacto.</p></div>
+      <div class="tarjeta"><div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div><h3>Privado</h3><p>Sin bots que entren a la llamada. Audio, transcripción y notas se guardan en tu PC, no en la nube de Oxi.</p></div>
+      <div class="tarjeta"><div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></div><h3>Úsalo en todas partes</h3><p>Exporta en Markdown, texto o JSON, o conecta tus reuniones a Claude y otras apps con su servidor MCP.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="como" style="background: var(--fondo2); border-top: 1px solid var(--borde); border-bottom: 1px solid var(--borde);">
+  <div class="contenedor">
+    <div class="titulo-seccion">
+      <span class="mini">Cómo funciona</span>
+      <h2>Listo en tres pasos</h2>
+      <p>Sin instaladores ni cuentas nuevas en Oxi.</p>
+    </div>
+    <div class="pasos">
+      <div class="paso"><h3>Descarga y abre</h3><p>Baja <b>Oxi.exe</b> y ábrelo. Queda junto al reloj de Windows, vigilando tus llamadas.</p></div>
+      <div class="paso"><h3>Pega tus claves</h3><p>En Ajustes pon una clave de transcripción (ElevenLabs, Soniox o AssemblyAI) y una de Claude. O usa Whisper gratis en tu PC.</p></div>
+      <div class="paso"><h3>Entra a tu reunión</h3><p>Oxi graba sola y, al colgar, te avisa cuando las notas y la transcripción están listas.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="costos">
+  <div class="contenedor">
+    <div class="titulo-seccion">
+      <span class="mini">Costos</span>
+      <h2>La app es gratis. Tú eliges qué servicio usar</h2>
+      <p>Oxi no cobra nada. Solo pagas, directo al proveedor, lo que uses de transcripción y notas.</p>
+    </div>
+    <table>
+      <thead><tr><th>Transcripción</th><th>Precio aprox.</th><th>Para qué es mejor</th></tr></thead>
+      <tbody>
+        <tr><td>ElevenLabs Scribe v3 <span class="chip">Recomendado</span></td><td>US$0,20 / hora</td><td>La mejor precisión y deduce los nombres</td></tr>
+        <tr><td>Soniox</td><td>US$0,10 / hora</td><td>El más barato con buena calidad</td></tr>
+        <tr><td>AssemblyAI</td><td>US$0,23 / hora</td><td>Buena alternativa con detección de idioma</td></tr>
+        <tr><td>Whisper local</td><td>Gratis</td><td>Sin internet, en tu propio PC</td></tr>
+      </tbody>
+    </table>
+    <p class="tabla-nota">Precios de cada proveedor a diciembre de 2026; pueden cambiar. Las notas con Claude cuestan centavos por reunión.</p>
+  </div>
+</section>
+
+<section id="donar" style="padding-top: 24px;">
+  <div class="contenedor">
+    <div class="donar">
+      <div>
+        <h2>¿Oxi te ahorra tiempo?</h2>
+        <p>Oxi es gratis y de código abierto, hecho por un desarrollador independiente. Si te sirve, puedes apoyar su desarrollo con una donación o dejando una estrella en GitHub.</p>
+      </div>
+      <div class="acciones">
+        <a class="btn btn-primario" id="boton-donar" href="#" style="display:none">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.6 4.5c2 0 3.5 1.1 4.4 2.6.9-1.5 2.4-2.6 4.4-2.6 3.6 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21Z"/></svg>
+          Donar al creador
+        </a>
+        <a class="btn btn-secundario" href="https://github.com/camilozv21/OXI">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1Z"/></svg>
+          Dar una estrella
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="preguntas">
+  <div class="contenedor">
+    <div class="titulo-seccion">
+      <span class="mini">Preguntas</span>
+      <h2>Preguntas frecuentes</h2>
+    </div>
+    <div class="faq">
+      <details><summary>¿Los demás saben que estoy grabando?</summary><p>Oxi graba desde tu PC, sin entrar a la llamada, así que la app de reuniones no lo anuncia. Avisa siempre a los participantes antes de grabar y cumple las leyes de tu país sobre grabación de conversaciones.</p></details>
+      <details><summary>¿Funciona con Google Meet?</summary><p>Sí. Graba el audio de cualquier app. Para que empiece sola con Meet, agrega tu navegador (chrome o msedge) a las apps vigiladas en Ajustes, o graba con un clic.</p></details>
+      <details><summary>¿Dónde quedan mis grabaciones?</summary><p>En una carpeta de tu PC que tú eliges. El audio solo sale de tu equipo hacia el servicio de transcripción que configures, o no sale si usas Whisper local.</p></details>
+      <details><summary>¿Qué idiomas soporta?</summary><p>Los proveedores de transcripción entienden decenas de idiomas, incluido el español con distintos acentos. Las notas se escriben en español.</p></details>
+      <details><summary>Windows me muestra un aviso al abrirla, ¿es normal?</summary><p>Sí. Como el programa no está firmado con un certificado de pago, Windows SmartScreen puede advertirlo la primera vez. Haz clic en “Más información” y “Ejecutar de todas formas”. El código es público para que cualquiera lo revise.</p></details>
+      <details><summary>¿Puedo modificarla o compilarla yo mismo?</summary><p>Claro. Está escrita en Rust y publicada con licencia MIT. Clona el repositorio y ejecuta <code>cargo build --release</code>.</p></details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="contenedor">
+    <a class="marca" href="#"><img src="img/oxi.png" alt="">Oxi</a>
+    <span>Código abierto con licencia MIT · Hecho con Rust</span>
+    <a href="https://github.com/camilozv21/OXI">GitHub</a>
+  </div>
+</footer>
+
+<script>
+  // Enlace de donación: cámbialo aquí. Si está vacío, el botón no se muestra.
+  const DONAR_URL = "";
+  if (DONAR_URL) {
+    const b = document.getElementById("boton-donar");
+    b.href = DONAR_URL;
+    b.style.display = "inline-flex";
+  }
+</script>
+</body>
+</html>
