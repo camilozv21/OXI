@@ -7,7 +7,8 @@ Gratis, de código abierto, hecho en Rust. Sin bots dentro de la llamada y con t
 
 <p align="center">
   <a href="https://github.com/camilozv21/OXI/releases/latest/download/Oxi.exe"><b>Descargar para Windows</b></a> ·
-  <a href="https://camilozv21.github.io/OXI/">Página web</a>
+  <a href="https://camilozv21.github.io/OXI/">Página web</a> ·
+  <a href="https://ko-fi.com/camilozv21">Apoyar en Ko-fi</a>
 </p>
 
 ---
@@ -100,6 +101,10 @@ Quedan `target\release\Oxi.exe` (la app) y `target\release\reuniones.exe` (líne
 ## Contribuir
 
 Los issues y pull requests son bienvenidos.
+
+## Apoyar el proyecto
+
+Oxi es gratis. Si te ahorra tiempo, puedes invitarme un café en [Ko-fi](https://ko-fi.com/camilozv21) o dejar una estrella al repositorio.
 
 ## Licencia
 
